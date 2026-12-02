@@ -12,15 +12,11 @@ sims: true
 [Advanced Probabilistic Methods Related to Reinforcement Learning](course-rl-2026.html) · TU Berlin · Winter 2026/27 · Lectures of 24 November and 1 December 2026
 {: .lede}
 
-These notes cover the seventh lecture (Sections 1 to 4) and the eighth (Sections 5 and 6): Thompson sampling, a policy that explores by sampling from a posterior, and a proof that for Bernoulli arms it attains the Lai–Robbins bound ([Theorem 8.4](#theorem-8-4)).
+These notes cover the seventh lecture (Sections 1 to 3) and the eighth (Sections 4 and 5): Thompson sampling, a policy that explores by sampling from a posterior, and a proof that for Bernoulli arms it attains the Lai–Robbins bound ([Theorem 8.4](#theorem-8-4)).
 
 Please report any errors or unclear points, in the lecture or by email.
 
-## 1. Recap
-
-In Lecture 6, the K<sub>inf</sub> index policy ([Algorithm 6.3](course-rl-2026-lecture-6.html#algorithm-6-3)) attained the Lai–Robbins bound for rewards in $$[0, 1]$$ ([Theorem 6.4](course-rl-2026-lecture-6.html#theorem-6-4)). Today: an optimal policy for Bernoulli arms that computes no confidence bound at all.
-
-## 2. Bayesian bandits
+## 1. Bayesian bandits
 
 **Definition 7.1 (Bayesian bandit).** Fix a probability measure $$\mu_x$$ on $$\mathbb R$$ for each $$x \in \mathbb R$$, such that $$x \mapsto \mu_x(B)$$ is measurable for every Borel set $$B$$. A *Bayesian bandit* is a stochastic bandit model whose environment is itself random. Parameters $$\theta = (\theta_1, \dots, \theta_K)$$ are drawn from a probability law on $$\mathbb R^K$$ called the *prior*. Then, given $$\theta$$, the environment is $$\nu = (\mu_{\theta_1}, \dots, \mu_{\theta_K})$$: the learner plays a policy $$\pi$$, so that $$\mathbb P(A_t = a \mid \theta, H_{t-1}) = \pi_t(a, H_{t-1})$$, and for every Borel set $$B$$,
 {: #definition-7-1}
@@ -31,7 +27,7 @@ $$
 
 The *posterior* after $$t$$ rounds is the conditional law of $$\theta$$ given the history $$H_t$$. A *posterior probability* is a probability computed under the posterior: for example, the posterior probability that arm $$a$$ has the highest mean.
 
-**Remark 7.2.** The randomness of the environment reflects our uncertainty about it, often together with an assumption that the reward laws have a specific form. Here the prior is part of the policy, chosen by the learner: in Sections 4 to 6 the environment is fixed, and [Theorem 8.4](#theorem-8-4) holds in every fixed environment.
+**Remark 7.2.** The randomness of the environment reflects our uncertainty about it, often together with an assumption that the reward laws have a specific form. Here the prior is part of the policy, chosen by the learner: in Sections 3 to 5 the environment is fixed, and [Theorem 8.4](#theorem-8-4) holds in every fixed environment.
 {: #remark-7-2}
 
 **Bernoulli arms.** For the rest of these notes, $$\theta \in [0, 1]^K$$ and $$\mu_x = \mathrm{Ber}(x)$$: we know that the arms are Bernoulli, but need to find out which Bernoulli. A drug either works or it does not; a user either likes a post or does not. The prior is uniform on $$[0, 1]^K$$.
@@ -64,7 +60,7 @@ This is the probability that independent random variables with laws $$\mathrm{Be
 **Remark 7.4 (other reward laws).** The same argument works for arms that are not Bernoulli. If each $$\mu_x$$ has a density $$f(\cdot \mid x)$$ with respect to a common measure $$\lambda$$ (counting measure on $$\{0, 1\}$$ above, Lebesgue measure for Gaussian arms), then given $$H_t$$ the posterior has density proportional to $$\prod_{s=1}^t f(X_s \mid \vartheta_{A_s})$$ with respect to the prior: the policy factors cancel as before.
 {: #remark-7-4}
 
-## 3. Thompson sampling
+## 2. Thompson sampling
 
 **Algorithm 7.5 (Thompson sampling).** For a Bayesian bandit with a given prior, in each round $$t$$:
 {: #algorithm-7-5}
@@ -91,7 +87,7 @@ Three Bernoulli arms with the uniform prior; the history gives each arm's succes
 Three Bernoulli arms and $$n = 1000$$. Each arm has a row per policy, labelled with its number of pulls. The strips show the arm each policy played in each round.
 {: .caption}
 
-## 4. Two tools
+## 3. Two tools
 
 From now on the environment $$\nu = (\mathrm{Ber}(m_1), \dots, \mathrm{Ber}(m_K))$$ is fixed, and Thompson sampling uses the uniform prior ([Example 7.6](#example-7-6)). We work on the reward table: for an arm $$b$$ and $$j \ge 0$$, let $$S_{b,j} = Y_{b,1} + \dots + Y_{b,j}$$ and $$F_{b,j} = j - S_{b,j}$$ be the numbers of successes and failures in its first $$j$$ pulls.
 
@@ -161,7 +157,7 @@ $$
 
 Since $$\mathbb E[N_a(n)] = \sum_{t=1}^n \mathbb P(A_t = a)$$, adding the two bounds proves the lemma. $$\square$$
 
-## 5. A Chernoff bound with kl
+## 4. A Chernoff bound with kl
 
 For the constant of the Lai–Robbins bound we need the exact exponent of a binomial tail. As in [Remark 3.12](course-rl-2026-lecture-3.html#remark-3-12), $$\mathrm{kl}(q, y) = \mathrm{KL}(\mathrm{Ber}(q) \,\Vert\, \mathrm{Ber}(y))$$.
 
@@ -186,7 +182,7 @@ $$
 \begin{aligned} e^{\lambda q}(1 - y + ye^{-\lambda}) &= \Big(\frac{y(1 - q)}{q(1 - y)}\Big)^q \Big(1 - y + \frac{q(1 - y)}{1 - q}\Big) = \Big(\frac{y(1 - q)}{q(1 - y)}\Big)^q \frac{1 - y}{1 - q} \\ &= \Big(\frac yq\Big)^q \Big(\frac{1 - y}{1 - q}\Big)^{1-q} = e^{-\mathrm{kl}(q, y)}. \qquad \square \end{aligned}
 $$
 
-## 6. Thompson sampling attains the Lai–Robbins bound
+## 5. Thompson sampling attains the Lai–Robbins bound
 
 We bound the two sums of [Lemma 7.8](#lemma-7-8). Throughout, arm 1 is optimal and $$\Delta_a > 0$$.
 
@@ -269,7 +265,7 @@ Since $$\mathrm{kl}$$ is continuous, letting $$x \downarrow m_a$$ and then $$y \
 
 **Where the assumptions are used.** Bernoulli rewards and the uniform prior: [Lemma 7.3](#lemma-7-3) and [Lemma 7.7](#lemma-7-7), which turn posterior probabilities into binomial tails. $$m^* < 1$$: [Lemma 8.3](#lemma-8-3), where $$\log(1 - m^*)$$ must be finite. Independent rewards on each arm: $$S_{a,j}$$ and $$S_{1,j}$$ are binomial, in [Lemma 8.2](#lemma-8-2) and [Lemma 8.3](#lemma-8-3). The prior is never assumed to be the law of the means: the environment is fixed.
 
-## 7. Next lecture
+## 6. Next lecture
 
 Lecture 9 turns to Markov decision processes, where actions also change the state of the world.
 
