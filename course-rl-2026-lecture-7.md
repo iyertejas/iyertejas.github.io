@@ -271,14 +271,14 @@ Lecture 9 turns to Markov decision processes, where actions also change the stat
 
 ## Check yourself
 
-Six true-or-false questions on these lectures. Decide, then click to see the reasoning; nothing is recorded.
+Ten true-or-false questions on these lectures. Decide, then click to see the reasoning; nothing is recorded.
 
 {% include quiz-lecture-7.html %}
 
 ## Reading
 
 - W. R. Thompson, On the likelihood that one unknown probability exceeds another in view of the evidence of two samples, *Biometrika* 25 (1933), 285–294: the original proposal.
-- S. Agrawal and N. Goyal, Analysis of Thompson sampling for the multi-armed bandit problem, *COLT* 2012, and Near-optimal regret bounds for Thompson sampling, *Journal of the ACM* 64 (2017): the decomposition of [Lemma 7.8](#lemma-7-8) and the coin trick of [Exercise 7.7](course-rl-2026-sheet-7.html#exercise-7-7).
+- S. Agrawal and N. Goyal, Analysis of Thompson sampling for the multi-armed bandit problem, *COLT* 2012, and Near-optimal regret bounds for Thompson sampling, *Journal of the ACM* 64 (2017): the decomposition of [Lemma 7.8](#lemma-7-8) and the coin trick of [Exercise 7.3](course-rl-2026-sheet-7.html#exercise-7-3).
 - E. Kaufmann, N. Korda and R. Munos, Thompson sampling: an asymptotically optimal finite-time analysis, *ALT* 2012: the first proof of [Theorem 8.4](#theorem-8-4).
 - T. Lattimore and C. Szepesvári, *Bandit Algorithms*, Cambridge University Press, 2020, freely available [online](https://tor-lattimore.com/downloads/book/book.pdf): Chapter 36 (Thompson sampling).
 

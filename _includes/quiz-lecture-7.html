@@ -29,4 +29,24 @@
 <div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
 <div class="q-why" hidden><p>False. <a href="course-rl-2026-lecture-1.html#theorem-1-10">Theorem 1.10</a> gives \(\mathbb P(\mathrm{Bin}(N, y) \le Nx) \le e^{-2N(y - x)^2}\), and \(2(y - x)^2 &lt; \mathrm{kl}(x, y)\) when \(x \ne y\). The bound would be about \(\log n/(2(m^* - m_a)^2)\) pulls, which is larger than the Lai–Robbins constant \(\log n/\mathrm{kl}(m_a, m^*)\).</p></div>
 </div>
+<div class="q" data-answer="false">
+<p class="q-text"><b>7.</b> Playing an arm with the largest posterior mean, instead of the largest posterior sample, also explores enough to have sublinear regret.</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>False. Let arm 1 be Bernoulli with mean \(m \in (\frac12, 1)\) and the uniform prior, and let arm 2 pay \(\frac12\), which the learner knows. If arm 1's first reward is 0, its posterior mean is \(\frac13 &lt; \frac12\), and it never changes again since arm 1 is never played, so the regret is at least \((1 - m)(m - \frac12)(n - 1)\). The spread of the sample is what explores.</p></div>
+</div>
+<div class="q" data-answer="true">
+<p class="q-text"><b>8.</b> If the prior puts all its mass on one vector of means, Thompson sampling can have linear regret.</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>True. Every posterior sample is that vector, so Thompson sampling plays the same arm in every round; if that arm is not optimal in the true environment, the regret grows linearly.</p></div>
+</div>
+<div class="q" data-answer="true">
+<p class="q-text"><b>9.</b> With the uniform prior, Thompson sampling plays every arm with positive probability in every round.</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>True. Each posterior \(\mathrm{Beta}(1 + S_a, 1 + F_a)\) has a positive density on \((0, 1)\), and the samples are independent given the history, so each arm's sample is the largest with positive probability.</p></div>
+</div>
+<div class="q" data-answer="false">
+<p class="q-text"><b>10.</b> Like \(\mathrm{UCB}(1/n^2)\) and the K<sub>inf</sub> index policy, Thompson sampling needs to know the horizon \(n\).</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>False. Thompson sampling uses only the posterior given the history; nothing in it depends on \(n\). The horizon enters only the analysis, through the level \(1/n\) in <a href="#lemma-7-8">Lemma 7.8</a>.</p></div>
+</div>
 </div>
