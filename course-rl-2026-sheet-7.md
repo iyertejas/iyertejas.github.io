@@ -110,12 +110,12 @@ Let $$C_{a,s} = \mathbf 1\{W_{a,s} < Y_{a,s}\}$$, with $$(W_{a,s})$$ i.i.d. unif
 
 </details>
 
-(b) Compare with [Theorem 6.4](course-rl-2026-lecture-6.html#theorem-6-4), using $$K_{\inf}(\mu_a, m^*) \ge \mathrm{kl}(m_a, m^*)$$ ([Exercise 5.1(e)](course-rl-2026-sheet-5.html#exercise-5-1)). For an arm that always pays $$0.5$$, and $$m^* = 0.6$$, compute both constants. (*Hint:* compute $$K_{\inf}$$ with the betting formula of [Lemma 5.4](course-rl-2026-lecture-5.html#lemma-5-4), $$K_{\inf}(\mu, m) = \max_{\lambda \in [0, 1/(1-m)]} \mathbb E_\mu[\log(1 + \lambda(m - X))]$$.) When do the two bounds agree?
+(b) Compare with [Theorem 6.4](course-rl-2026-lecture-6.html#theorem-6-4), using $$K_{\inf}(\mu_a, m^*) \ge \mathrm{kl}(m_a, m^*)$$ ([Exercise 5.1(e)](course-rl-2026-sheet-5.html#exercise-5-1)). For an arm that always pays $$0.5$$, and $$m^* = 0.6$$, compute both constants. (*Hint:* compute $$K_{\inf}$$ with the betting formula of [Lemma 5.4](course-rl-2026-lecture-5.html#lemma-5-4), $$K_{\inf}(\mu, m) = \max_{\lambda \in [0, 1/(1-m)]} \mathbb E_\mu[\log(1 + \lambda(m - X))]$$.)
 
 <details class="solution" markdown="1">
 <summary>Solution</summary>
 
-[Theorem 6.4](course-rl-2026-lecture-6.html#theorem-6-4) gives $$1/K_{\inf}(\mu_a, m^*)$$, which is optimal for rewards in $$[0, 1]$$, and $$K_{\inf}(\mu_a, m^*) \ge \mathrm{kl}(m_a, m^*)$$, so the bound of (a) is never better. For the arm that always pays $$0.5$$ and $$m^* = 0.6$$, the betting formula gives $$K_{\inf} = \max_{\lambda \in [0, 2.5]} \log(1 + 0.1\lambda)$$. This is increasing in $$\lambda$$, so the maximum is at $$\lambda = 2.5$$: $$K_{\inf} = \log\frac54 \approx 0.223$$. (Directly: the closest law with mean $$0.6$$ is $$0.8\,\delta_{0.5} + 0.2\,\delta_1$$, at relative entropy $$\log\frac{1}{0.8}$$.) Meanwhile $$\mathrm{kl}(0.5, 0.6) = \frac12\log\frac56 + \frac12\log\frac54 = \frac12\log\frac{25}{24} \approx 0.0204$$, so the constants are about $$4.5$$ and $$49$$. The bounds agree when $$K_{\inf}(\mu_a, m^*) = \mathrm{kl}(m_a, m^*)$$. This holds for Bernoulli arms: $$\mathrm{Ber}(m^*)$$ is a law on $$[0, 1]$$ with mean $$m^*$$, so $$K_{\inf}(\mathrm{Ber}(m_a), m^*) \le \mathrm{KL}(\mathrm{Ber}(m_a) \,\Vert\, \mathrm{Ber}(m^*)) = \mathrm{kl}(m_a, m^*)$$, and the reverse inequality is [Exercise 5.1(e)](course-rl-2026-sheet-5.html#exercise-5-1).
+[Theorem 6.4](course-rl-2026-lecture-6.html#theorem-6-4) gives $$1/K_{\inf}(\mu_a, m^*)$$, which is optimal for rewards in $$[0, 1]$$, and $$K_{\inf}(\mu_a, m^*) \ge \mathrm{kl}(m_a, m^*)$$, so the bound of (a) is never better. For the arm that always pays $$0.5$$ and $$m^* = 0.6$$, the betting formula gives $$K_{\inf} = \max_{\lambda \in [0, 2.5]} \log(1 + 0.1\lambda) = \log\frac54 \approx 0.223$$. Meanwhile $$\mathrm{kl}(0.5, 0.6) = \frac12\log\frac56 + \frac12\log\frac54 = \frac12\log\frac{25}{24} \approx 0.0204$$, so the constants are about $$4.5$$ and $$49$$.
 
 </details>
 
