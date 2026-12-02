@@ -26,6 +26,7 @@ The exercises are not graded, but I recommend working on them with pen and paper
 - **Lecture 4** (3 November). [Lower bounds at two scales](course-rl-2026-lecture-4.html), with [Exercise Sheet 4](course-rl-2026-sheet-4.html) (solutions available).
 - **Lecture 5** (10 November). [Testing by betting](course-rl-2026-lecture-5.html) <span class="tag">interactive</span>, with [Exercise Sheet 5](course-rl-2026-sheet-5.html) (solutions available).
 - **Lecture 6** (17 November). [Mixing bets and the K<sub>inf</sub> index policy](course-rl-2026-lecture-6.html) <span class="tag">interactive</span>, with [Exercise Sheet 6](course-rl-2026-sheet-6.html) <span class="tag">interactive</span> (solutions available).
+- **Lectures 7 and 8** (24 November and 1 December). [Thompson sampling](course-rl-2026-lecture-7.html) <span class="tag">interactive</span>, with [Exercise Sheet 7](course-rl-2026-sheet-7.html).
 
 All numbered definitions and results, with one-line statements: [Results so far](course-rl-2026-results.html).
 

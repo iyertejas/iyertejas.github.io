@@ -2137,10 +2137,239 @@ function sureWidget(){
   return { start(){}, redraw(){ draw(); } };
 }
 
+// Lecture 7: shared helpers for Thompson sampling on Bernoulli arms. With the uniform prior, an arm with s successes
+// and f failures has posterior Beta(1 + s, 1 + f) (Lemma 7.3). Log-gamma by Lanczos; Gamma samples by Marsaglia–Tsang.
+function lgammaTS(x){
+  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+             12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (x < 0.5) return Math.log(Math.PI/Math.sin(Math.PI*x)) - lgammaTS(1 - x);
+  x -= 1; let a = c[0]; const t = x + 7.5;
+  for (let i=1; i<9; i++) a += c[i]/(x + i);
+  return 0.5*Math.log(2*Math.PI) + (x + 0.5)*Math.log(t) - t + Math.log(a);
+}
+const betaLogPdfTS = (x, a, b) => (a-1)*Math.log(x) + (b-1)*Math.log(1-x) + lgammaTS(a+b) - lgammaTS(a) - lgammaTS(b);
+function normalTS(r){ let u = r(); while (u === 0) u = r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r()); }
+function gammaTS(r, k){                                                // k ≥ 1
+  const d = k - 1/3, c = 1/Math.sqrt(9*d);
+  for (;;){
+    const x = normalTS(r), v0 = 1 + c*x; if (v0 <= 0) continue;
+    const v = v0*v0*v0, u = r();
+    if (u > 0 && Math.log(u) < 0.5*x*x + d - d*v + d*Math.log(v)) return d*v;
+  }
+}
+const betaTS = (r, a, b) => { const x = gammaTS(r, a), y = gammaTS(r, b); return x/(x + y); };
+// the posterior density of each arm on a grid, scaled so that its maximum is 1 (for drawing)
+function betaCurveTS(a, b, G){
+  const ls = []; let mx = -Infinity;
+  for (let i=0; i<=G; i++){ const x = (i + 0.5)/(G + 1), l = betaLogPdfTS(x, a, b); ls.push([x, l]); if (l > mx) mx = l; }
+  return ls.map(([x, l]) => [x, Math.exp(l - mx)]);
+}
+// P(arm a has the largest posterior sample) for independent Beta(1 + s, 1 + f) posteriors: ∫ f_a Π_{b≠a} F_b, on a grid
+function thompsonProbsTS(H){
+  const G = 4000, dx = 1/G, K = H.length;
+  const pdf = H.map(([s, f]) => {
+    const v = new Float64Array(G); let tot = 0;
+    for (let i=0; i<G; i++){ v[i] = Math.exp(betaLogPdfTS((i + 0.5)*dx, 1 + s, 1 + f)); tot += v[i]; }
+    for (let i=0; i<G; i++) v[i] /= tot;
+    return v;
+  });
+  const cdf = pdf.map(v => { const c = new Float64Array(G); let acc = 0; for (let i=0; i<G; i++){ c[i] = acc + v[i]/2; acc += v[i]; } return c; });
+  return H.map((_, a) => { let p = 0; for (let i=0; i<G; i++){ let w = pdf[a][i]; for (let b=0; b<K; b++) if (b !== a) w *= cdf[b][i]; p += w; } return p; });
+}
+const TS_COL = ["var(--c4)", "var(--c1)", "var(--c5)"];
+
+// Lecture 7: one round of Thompson sampling, up close. Three Bernoulli arms with a fixed history. Each draw samples every
+// arm's posterior (Example 7.6) and plays the arm with the largest sample; UCB(1/n²) (σ = 1/2, n = 1000) is shown for contrast.
+function tsWidget(){
+  const P = "ts", K = 3, LOGN = Math.log(1000);
+  const HIST = { early:[[6,4],[1,1],[20,30]], later:[[60,40],[5,5],[200,300]], none:[[0,0],[0,0],[0,0]] };
+  const r = rngL2(seedL2());
+  let H, probs, ucb, ucbArm, tally, draws, last;
+  function setup(){
+    H = HIST[$(P+"Hist").value]; probs = thompsonProbsTS(H);
+    ucb = H.map(([s, f]) => s + f === 0 ? Infinity : s/(s + f) + Math.sqrt(LOGN/(s + f)));
+    ucbArm = 0; for (let a=1; a<K; a++) if (ucb[a] > ucb[ucbArm]) ucbArm = a;
+    tally = [0,0,0]; draws = 0; last = null; draw();
+  }
+  function once(){
+    const th = H.map(([s, f]) => betaTS(r, 1 + s, 1 + f));
+    let a = 0; for (let b=1; b<K; b++) if (th[b] > th[a]) a = b;
+    tally[a]++; draws++; last = { th, a };
+  }
+  function drawChart(){
+    const el = $(P+"Chart"), W = Math.max(320, Math.min(680, Math.round(el.getBoundingClientRect().width) || 680)), rowH = 78, HH = 12 + K*rowH + 22;
+    el.setAttribute("viewBox", `0 0 ${W} ${HH}`);
+    const L = W < 480 ? 86 : 104, R = 18, X = v => L + v*(W - L - R);
+    const txt = (x, y, t, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || "start"}" font-family="var(--sans)" font-size="${o.fs || 12}" fill="${o.col || "var(--muted)"}" font-weight="${o.b ? 700 : 400}">${t}</text>`;
+    let s = "";
+    for (let v = 0; v <= 1.0001; v += 0.2)
+      s += `<line x1="${X(v)}" x2="${X(v)}" y1="8" y2="${HH-20}" stroke="var(--rule)"/>` + txt(X(v), HH-5, +v.toFixed(1), { a:"middle" });
+    for (let a=0; a<K; a++){
+      const y0 = 12 + a*rowH, yb = y0 + rowH - 12, hh = rowH - 26, [sc, fc] = H[a], col = TS_COL[a];
+      if (last && last.a === a) s += `<rect x="2" y="${y0}" width="${W-4}" height="${rowH-4}" rx="3" fill="${col}" fill-opacity=".1"/>`;
+      s += txt(8, y0+16, `Arm ${a+1}`, { col:"var(--ink)", b:1, fs:13 }) + txt(8, y0+33, sc + fc ? `${sc} of ${sc + fc}` : "no pulls", { fs:11.5 });
+      const pts = betaCurveTS(1 + sc, 1 + fc, 160).map(([x, y]) => `${X(x).toFixed(1)},${(yb - y*hh).toFixed(1)}`);
+      s += `<path d="M${X(0)},${yb}L${pts.join("L")}L${X(1)},${yb}Z" fill="${col}" fill-opacity=".16" stroke="${col}" stroke-width="1.8"/>`;
+      s += `<line x1="${X(0)}" x2="${X(1)}" y1="${yb}" y2="${yb}" stroke="var(--muted)"/>`;
+      const u = ucb[a];
+      if (u <= 1) s += `<line x1="${X(u)}" x2="${X(u)}" y1="${yb-hh-4}" y2="${yb}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+      else s += `<path d="M${X(1)-3} ${yb-hh+2}L${X(1)+6} ${yb-hh+8}L${X(1)-3} ${yb-hh+14}z" fill="var(--ink)"/>`;
+      if (last){
+        const th = last.th[a];
+        s += `<line x1="${X(th)}" x2="${X(th)}" y1="${yb-hh-4}" y2="${yb}" stroke="${col}" stroke-width="3"/>` +
+             `<circle cx="${X(th)}" cy="${yb}" r="5.5" fill="${col}" stroke="var(--paper)" stroke-width="1.5"/>`;
+      }
+    }
+    el.innerHTML = s;
+  }
+  function drawTable(){
+    const pct = (k, n) => n ? `${k} (${Math.round(100*k/n)}%)` : "–";
+    $(P+"Table").innerHTML = `<thead><tr><th scope="col" style="text-align:left">Arm</th><th scope="col">Thompson: chosen</th><th scope="col">Thompson: probability</th><th scope="col">UCB index</th></tr></thead><tbody>` +
+      H.map((_, a) => `<tr><th scope="row" style="text-align:left;color:${TS_COL[a]};font-weight:700">Arm ${a+1}</th><td>${pct(tally[a], draws)}</td><td>${probs[a].toFixed(2)}</td><td${a === ucbArm ? ' style="font-weight:700"' : ""}>${isFinite(ucb[a]) ? ucb[a].toFixed(2) : "∞"}${a === ucbArm ? " (played)" : ""}</td></tr>`).join("") + "</tbody>";
+  }
+  function status(){
+    let s;
+    if (!last) s = "Press Draw. Each draw takes one sample from each arm's posterior and plays the arm with the largest sample.";
+    else s = `Draw ${draws}: samples ${last.th.map((v, a) => `<span style="color:${TS_COL[a]};font-weight:700">${v.toFixed(2)}</span>`).join(", ")}, so arm ${last.a+1} is played. UCB plays arm ${ucbArm+1} in every draw: its index is a function of the history.`;
+    $(P+"Status").innerHTML = s;
+  }
+  function draw(){ drawChart(); drawTable(); status(); }
+  $(P+"Hist").addEventListener("change", setup);
+  $(P+"Draw").addEventListener("click", () => { once(); draw(); });
+  $(P+"Many").addEventListener("click", () => { for (let i=0; i<100; i++) once(); draw(); });
+  $(P+"Reset").addEventListener("click", () => { tally = [0,0,0]; draws = 0; last = null; draw(); });
+  setup();
+  return { start(){}, redraw(){ if (H) draw(); } };
+}
+
+// Lecture 7: step-by-step runs of Thompson sampling (uniform prior) and UCB(1/n²) (σ = 1/2), side by side on one reward
+// table: three Bernoulli arms, n = 1000. The posterior samples use their own random numbers, the uniforms of the reward table.
+function tsRunWidget(){
+  const P = "tr", K = 3, N = 1000, LOGN = Math.log(N), POL = ["ts", "ucb"];
+  const PCOL = { ts:"var(--accent)", ucb:"var(--c3)" }, PNAME = { ts:"Thompson", ucb:"UCB" };
+  const MEANS = { mid:[0.6, 0.5, 0.4], high:[0.9, 0.8, 0.7], low:[0.15, 0.1, 0.05] };
+  let g = null, timer = 0, acc = 0;
+  const fresh = kind => ({ kind, n:[0,0,0], s:[0,0,0], reg:[0], arms:[], last:null });
+  function deal(){
+    stop();
+    const m = MEANS[$(P+"Arms").value], r = rngL2(seedL2());
+    const Y = m.map(p => { const d = new Uint8Array(N); for (let i=0; i<N; i++) d[i] = r() < p ? 1 : 0; return d; });
+    const ms = Math.max(...m);
+    g = { m, ms, Y, u:rngL2(seedL2()), t:0, ts:fresh("ts"), ucb:fresh("ucb") };
+    draw();
+  }
+  function pull(st){
+    let a = 0, th = null;
+    if (st.kind === "ts"){
+      th = [0,1,2].map(b => betaTS(g.u, 1 + st.s[b], 1 + st.n[b] - st.s[b]));
+      for (let b=1; b<K; b++) if (th[b] > th[a]) a = b;
+    } else {
+      const idx = b => st.n[b] ? st.s[b]/st.n[b] + Math.sqrt(LOGN/st.n[b]) : Infinity;
+      for (let b=1; b<K; b++) if (idx(b) > idx(a)) a = b;
+    }
+    const x = g.Y[a][st.n[a]];
+    st.n[a]++; st.s[a] += x; st.arms.push(a);
+    st.reg.push(st.reg[st.reg.length-1] + g.ms - g.m[a]);
+    st.last = { a, x, th };
+  }
+  function step(){ if (g.t >= N) return false; g.t++; pull(g.ts); pull(g.ucb); return g.t < N; }
+  const txtF = (x, y, t, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || "start"}" font-family="var(--sans)" font-size="${o.fs || 12}" fill="${o.col || "var(--muted)"}" font-weight="${o.b ? 700 : 400}">${t}</text>`;
+  const width = el => Math.max(320, Math.min(680, Math.round(el.getBoundingClientRect().width) || 680));
+  function drawTop(){
+    const el = $(P+"Top"), W = width(el), blk = 76, H = 8 + K*blk + 20;
+    el.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const L = W < 480 ? 84 : 116, R = 16, X = v => L + v*(W - L - R);
+    let s = "";
+    for (let v = 0; v <= 1.0001; v += 0.2)
+      s += `<line x1="${X(v)}" x2="${X(v)}" y1="6" y2="${H-18}" stroke="var(--rule)"/>` + txtF(X(v), H-4, +v.toFixed(1), { a:"middle" });
+    for (let a=0; a<K; a++){
+      const y0 = 8 + a*blk;
+      s += txtF(8, y0+12, `Arm ${a+1}`, { col:TS_COL[a], b:1, fs:13 }) + txtF(W < 480 ? 54 : 62, y0+12, `mean ${g.m[a]}`, { fs:11.5 });
+      s += `<line x1="${X(g.m[a])}" x2="${X(g.m[a])}" y1="${y0+16}" y2="${y0+blk-6}" stroke="var(--muted)" stroke-width="2"/>`;
+      // Thompson: the posterior, and this round's sample
+      const st = g.ts, yb = y0 + 44, hh = 24, col = PCOL.ts;
+      if (st.last && st.last.a === a) s += `<rect x="2" y="${y0+16}" width="${W-4}" height="31" rx="3" fill="${col}" fill-opacity=".1"/>`;
+      s += txtF(8, y0+38, `${W < 480 ? "TS" : PNAME.ts}: N = ${st.n[a]}`, { col, fs:11.5 });
+      const pts = betaCurveTS(1 + st.s[a], 1 + st.n[a] - st.s[a], 120).map(([x, y]) => `${X(x).toFixed(1)},${(yb - y*hh).toFixed(1)}`);
+      s += `<path d="M${X(0)},${yb}L${pts.join("L")}L${X(1)},${yb}Z" fill="${col}" fill-opacity=".15" stroke="${col}" stroke-width="1.5"/>`;
+      if (st.last) s += `<circle cx="${X(st.last.th[a])}" cy="${yb}" r="${st.last.a === a ? 5.5 : 4}" fill="${st.last.a === a ? col : "var(--paper)"}" stroke="${col}" stroke-width="2"/>`;
+      // UCB: empirical mean and index
+      const su = g.ucb, y = y0 + 60;
+      if (su.last && su.last.a === a) s += `<rect x="2" y="${y-9}" width="${W-4}" height="18" rx="3" fill="${PCOL.ucb}" fill-opacity=".1"/>`;
+      s += txtF(8, y+4, `${PNAME.ucb}: N = ${su.n[a]}`, { col:PCOL.ucb, fs:11.5 });
+      if (su.n[a] > 0){
+        const mh = su.s[a]/su.n[a], u = mh + Math.sqrt(LOGN/su.n[a]), ue = Math.min(u, 1);
+        s += `<line x1="${X(mh)}" x2="${X(ue)}" y1="${y}" y2="${y}" stroke="${PCOL.ucb}" stroke-width="7" stroke-opacity=".28"/>`;
+        if (u > 1) s += `<path d="M${X(1)-2} ${y-6}L${X(1)+6} ${y}L${X(1)-2} ${y+6}z" fill="${PCOL.ucb}"/>`;
+        else s += `<line x1="${X(u)}" x2="${X(u)}" y1="${y-8}" y2="${y+8}" stroke="${PCOL.ucb}" stroke-width="3.5"/>`;
+        s += `<circle cx="${X(mh)}" cy="${y}" r="4.5" fill="${PCOL.ucb}" stroke="var(--paper)" stroke-width="1.5"/>`;
+      }
+    }
+    el.innerHTML = s;
+  }
+  function drawPulls(){
+    const el = $(P+"Pulls"), W = width(el), H = 74;
+    el.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const L = W < 480 ? 44 : 88, R = 14, X = t => L + t/N*(W - L - R);
+    let s = "";
+    POL.forEach((k, i) => {
+      const arms = g[k].arms, y = 6 + i*26;
+      s += txtF(8, y+15, W < 480 ? (k === "ts" ? "TS" : "UCB") : PNAME[k], { col:PCOL[k], fs:11.5, b:1 });
+      s += `<rect x="${X(0)}" y="${y}" width="${X(N)-X(0)}" height="20" fill="var(--rule)" fill-opacity=".35"/>`;
+      let start = 0;
+      for (let t=1; t<=arms.length; t++) if (t === arms.length || arms[t] !== arms[start]){
+        s += `<rect x="${X(start).toFixed(2)}" y="${y}" width="${Math.max(0.6, X(t)-X(start)).toFixed(2)}" height="20" fill="${TS_COL[arms[start]]}"/>`;
+        start = t;
+      }
+    });
+    for (const v of [0, 250, 500, 750, 1000]) s += txtF(X(v), H-4, v, { a:"middle" });
+    el.innerHTML = s;
+  }
+  function drawLow(){
+    const ds = h => { const st = Math.max(1, Math.floor(h.length/300)), pts = []; for (let t=0; t<h.length; t+=st) pts.push([t, h[t]]); pts.push([h.length-1, h[h.length-1]]); return pts; };
+    const top = Math.max(5, g.ts.reg[g.t], g.ucb.reg[g.t])*1.15;
+    plotL2(P+"Low", { height:240, x:{min:0, max:N, label:"round t"}, y:{min:0, max:top, label:"regret Σₐ Δₐ Nₐ(t)"},
+      lines:[{ pts:ds(g.ucb.reg), col:PCOL.ucb, w:2.25 }, { pts:ds(g.ts.reg), col:PCOL.ts, w:2.5 }] });
+    legendL2(P+"LowKey", [{ col:PCOL.ts, w:2.5, label:"Thompson sampling, uniform prior" }, { col:PCOL.ucb, w:2.25, label:"UCB(1/n²), σ = ½" }]);
+  }
+  function status(){
+    $(P+"Round").textContent = `Round ${g.t} of ${N}`;
+    $(P+"Step").disabled = g.t >= N;
+    let s;
+    if (!g.t) s = "Press Step. Thompson sampling draws a sample from each posterior (dots) and plays the arm with the largest; UCB plays the arm with the largest index.";
+    else {
+      const k = g.ts.last, u = g.ucb.last;
+      s = `Round ${g.t}: Thompson sampling played arm ${k.a+1} and UCB played arm ${u.a+1}. Regret so far: <span style="color:${PCOL.ts}">${g.ts.reg[g.t].toFixed(1)}</span> and <span style="color:${PCOL.ucb}">${g.ucb.reg[g.t].toFixed(1)}</span>.`;
+    }
+    $(P+"Status").innerHTML = s;
+  }
+  function draw(){ drawTop(); drawPulls(); drawLow(); status(); }
+  const RATE = { slow:4, medium:60, fast:400 };
+  function stop(){ cancelAnimationFrame(timer); timer = 0; $(P+"Play").textContent = "Play"; }
+  function play(){
+    if (timer){ stop(); return; }
+    if (g.t >= N) deal();
+    $(P+"Play").textContent = "Pause"; acc = 0; let prev = performance.now();
+    const tick = now => {
+      acc += (now - prev)/1000*RATE[$(P+"Speed").value]; prev = now;
+      let more = true; while (acc >= 1 && more){ more = step(); acc -= 1; }
+      draw();
+      if (more) timer = requestAnimationFrame(tick); else stop();
+    };
+    timer = requestAnimationFrame(tick);
+  }
+  $(P+"Arms").addEventListener("change", deal);
+  $(P+"Step").addEventListener("click", () => { stop(); step(); draw(); });
+  $(P+"Play").addEventListener("click", play);
+  $(P+"New").addEventListener("click", deal);
+  deal();
+  return { start(){}, redraw(){ if (g) draw(); } };
+}
+
 /* ---------- boot ---------- */
 const widgets = {};
 const defs = [["phase-demo", phaseWidget], ["self-demo", selfWidget], ["leadership-demo", urnWidget], ["pa-demo", paWidget], ["learn-demo", learnWidget],
-              ["gel-demo", gelWidget], ["fit-demo", fitWidget], ["sl-demo", slWidget], ["cmj-demo", cmjWidget], ["bpve-demo", bpveWidget], ["bandit-demo", banditWidget], ["slot-demo", slotWidget], ["table-demo", rewardTableWidget], ["etc-demo", etcWidget], ["ucb-demo", ucbWidget], ["cmp-demo", compareWidget], ["etcrun-demo", etcRunWidget], ["ucbrun-demo", ucbRunWidget], ["ev-demo", evidenceWidget], ["short-demo", shortWidget], ["kinf-demo", kinfWidget], ["kinfrun-demo", kinfRunWidget], ["sure-demo", sureWidget]];
+              ["gel-demo", gelWidget], ["fit-demo", fitWidget], ["sl-demo", slWidget], ["cmj-demo", cmjWidget], ["bpve-demo", bpveWidget], ["bandit-demo", banditWidget], ["slot-demo", slotWidget], ["table-demo", rewardTableWidget], ["etc-demo", etcWidget], ["ucb-demo", ucbWidget], ["cmp-demo", compareWidget], ["etcrun-demo", etcRunWidget], ["ucbrun-demo", ucbRunWidget], ["ev-demo", evidenceWidget], ["short-demo", shortWidget], ["kinf-demo", kinfWidget], ["kinfrun-demo", kinfRunWidget], ["sure-demo", sureWidget], ["ts-demo", tsWidget], ["tsrun-demo", tsRunWidget]];
 function boot(){
   // Build each widget independently, so one failure cannot stop the others.
   for (const [id, mk] of defs) if ($(id)) { try { widgets[id] = mk(); } catch (e) { console.error("simulation " + id + " failed to load", e); } }

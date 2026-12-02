@@ -77,3 +77,18 @@ Every numbered definition, algorithm and result from the lecture notes, in one l
 - [Corollary 6.2](course-rl-2026-lecture-6.html#corollary-6-2) (anytime confidence bound). For i.i.d. prices in $$[0, 1]$$ with mean at least $$m$$, $$\mathbb P(\exists\, s : B_s(m) \ge (s + 1)x) \le 1/x$$.
 - [Algorithm 6.3](course-rl-2026-lecture-6.html#algorithm-6-3) (K<sub>inf</sub> index policy). Play an arm with the largest $$U_a(t-1) = \sup\{m \in [0, 1) : B_{s,a}(m) \le (s + 1)n\}$$, $$s = N_a(t-1)$$.
 - [Theorem 6.4](course-rl-2026-lecture-6.html#theorem-6-4) (asymptotic optimality). For rewards in $$[0, 1]$$ and $$m^* < 1$$, $$\limsup_n \mathbb E_\nu[N_a(n)]/\log n \le 1/K_{\inf}(\mu_a, m^*)$$, matching the Lai–Robbins bound.
+
+## Lectures 7 and 8: Thompson sampling
+
+- [Definition 7.1](course-rl-2026-lecture-7.html#definition-7-1) (Bayesian bandit). A prior on the parameters $$\theta$$; given $$\theta$$, the environment is $$(\mu_{\theta_1}, \dots, \mu_{\theta_K})$$. The posterior is the conditional law of $$\theta$$ given $$H_t$$.
+- [Remark 7.2](course-rl-2026-lecture-7.html#remark-7-2). The prior expresses uncertainty about the environment; here it is part of the policy.
+- [Lemma 7.3](course-rl-2026-lecture-7.html#lemma-7-3) (posterior for Bernoulli arms). Under the uniform prior, given $$H_t$$, the $$\theta_a$$ are independent with laws $$\mathrm{Beta}(1 + S_a, 1 + F_a)$$, for any policy.
+- [Remark 7.4](course-rl-2026-lecture-7.html#remark-7-4) (other reward laws). With densities $$f(x \mid \vartheta)$$, the posterior has density proportional to $$\prod_{s \le t} f(X_s \mid \vartheta_{A_s})$$ with respect to the prior.
+- [Algorithm 7.5](course-rl-2026-lecture-7.html#algorithm-7-5) (Thompson sampling). Draw $$\tilde\theta(t)$$ from the posterior given $$H_{t-1}$$ and play the arm whose reward law $$\mu_{\tilde\theta_a(t)}$$ has the highest mean.
+- [Example 7.6](course-rl-2026-lecture-7.html#example-7-6) (Bernoulli arms). Play the arm with the largest sample from $$\mathrm{Beta}(1 + S_a, 1 + F_a)$$.
+- [Lemma 7.7](course-rl-2026-lecture-7.html#lemma-7-7) (Beta–Binomial identity). $$\mathbb P(\mathrm{Beta}(\alpha, \beta) > y) = \mathbb P(\mathrm{Bin}(\alpha + \beta - 1, y) \le \alpha - 1)$$ for integers $$\alpha, \beta \ge 1$$.
+- [Lemma 7.8](course-rl-2026-lecture-7.html#lemma-7-8) (decomposition). $$\mathbb E[N_a(n)] \le 1 + \sum_{j<n} \mathbb E[1/p_{S_{1,j},F_{1,j}}(y) - 1] + \sum_{j<n} \mathbb P(p_{S_{a,j},F_{a,j}}(y) > 1/n)$$ for $$y \in (m_a, m^*)$$.
+- [Lemma 8.1](course-rl-2026-lecture-7.html#lemma-8-1) (Chernoff bound for Bernoulli variables). $$\mathbb P(\mathrm{Bin}(N, y) \le Nq) \le e^{-N\,\mathrm{kl}(q, y)}$$ for $$q \le y$$.
+- [Lemma 8.2](course-rl-2026-lecture-7.html#lemma-8-2). $$\sum_{j<n} \mathbb P(p_{S_{a,j},F_{a,j}}(y) > 1/n) \le 1 + \log n/\mathrm{kl}(x, y) + \sum_j e^{-2j(x - m_a)^2}$$ for $$m_a < x < y < m^*$$.
+- [Lemma 8.3](course-rl-2026-lecture-7.html#lemma-8-3). If $$m^* < 1$$, then $$\sum_j \mathbb E[1/p_{S_{1,j},F_{1,j}}(y) - 1] < \infty$$.
+- [Theorem 8.4](course-rl-2026-lecture-7.html#theorem-8-4) (Thompson sampling attains the Lai–Robbins bound). For Bernoulli arms with $$m^* < 1$$, $$\limsup_n \mathbb E_\nu[N_a(n)]/\log n \le 1/\mathrm{kl}(m_a, m^*)$$.

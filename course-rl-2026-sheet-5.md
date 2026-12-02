@@ -15,7 +15,7 @@ Notation as in the [Lecture 5 notes](course-rl-2026-lecture-5.html). Exercises m
 
 As on [Sheet 4](course-rl-2026-sheet-4.html#exercise-4-1), $$\mathrm{kl}(p, q) = \mathrm{KL}(\mathrm{Ber}(p) \,\Vert\, \mathrm{Ber}(q)) = p \log\frac pq + (1 - p)\log\frac{1-p}{1-q}$$.
 
-**Exercise 5.1 (the Lai–Robbins constant on [0, 1]).** <span class="tag">used later</span> <span class="used-in">in <a href="course-rl-2026-lecture-5.html#remark-5-3">Remark 5.3</a></span> Let $$\mu \in \mathcal M_{[0,1]}$$ and $$m \in [0, 1)$$.
+**Exercise 5.1 (the Lai–Robbins constant on [0, 1]).** <span class="tag">used later</span> <span class="used-in">in <a href="course-rl-2026-lecture-5.html#remark-5-3">Remark 5.3</a>; <a href="course-rl-2026-lecture-6.html#1-recap">Lecture 6, Section 1</a>; <a href="course-rl-2026-lecture-6.html#theorem-6-4">Theorem 6.4</a></span> Let $$\mu \in \mathcal M_{[0,1]}$$ and $$m \in [0, 1)$$.
 {: #exercise-5-1}
 
 (a) Show that $$K_{\inf}(\mu, m) < \infty$$. (*Hint:* mix $$\mu$$ with the point mass $$\delta_1$$ at $$1$$.)
@@ -220,4 +220,4 @@ Hence the infimum is at most the supremum, and the two are equal. Moreover the s
 
 </details>
 
-<nav class="notes-nav" aria-label="Course notes"><a href="course-rl-2026-sheet-4.html">← Exercise Sheet 4</a><a href="course-rl-2026-lecture-5.html">Lecture 5 notes</a><a href="course-rl-2026-results.html">Results so far</a><a href="course-rl-2026.html">Course page</a></nav>
+<nav class="notes-nav" aria-label="Course notes"><a href="course-rl-2026-sheet-4.html">← Exercise Sheet 4</a><a href="course-rl-2026-lecture-5.html">Lecture 5 notes</a><a href="course-rl-2026-sheet-6.html">Exercise Sheet 6 →</a><a href="course-rl-2026-results.html">Results so far</a><a href="course-rl-2026.html">Course page</a></nav>

@@ -1,0 +1,15 @@
+<figure class="demo" id="ts-demo">
+<div class="controls">
+<div class="rt-field"><label for="tsHist">History</label>
+<select id="tsHist"><option value="early" selected>6 of 10, 1 of 2, 20 of 50</option><option value="later">60 of 100, 5 of 10, 200 of 500</option><option value="none">no pulls yet</option></select></div>
+</div>
+<div class="controls rt-buttons">
+<button id="tsDraw" type="button">Draw</button>
+<button id="tsMany" type="button">Draw 100</button>
+<button id="tsReset" type="button">Reset count</button>
+</div>
+<svg class="l2-chart" id="tsChart" viewBox="0 0 680 270" role="img" aria-label="Each arm's posterior density, the latest sample from it, and the UCB index"></svg>
+<p class="l2-key"><span><svg width="26" height="14" aria-hidden="true"><path d="M1 13Q13 -6 25 13Z" fill="var(--ink)" fill-opacity=".16" stroke="var(--ink)" stroke-width="1.5"/></svg> posterior density</span><span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="var(--ink)"/></svg> sample</span><span><svg width="14" height="14" aria-hidden="true"><line x1="7" y1="0" x2="7" y2="14" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/></svg> UCB index (▸: above 1)</span></p>
+<p class="status" id="tsStatus" aria-live="polite"></p>
+<table class="rt-table" id="tsTable"></table>
+</figure>

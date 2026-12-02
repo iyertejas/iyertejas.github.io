@@ -20,7 +20,11 @@ import re, glob, os
 COURSE = "course-rl-2026"
 KINDS = "Definition|Lemma|Theorem|Corollary|Remark|Example|Algorithm|Proposition"
 
-def lecture_page(k):  return f"{COURSE}-lecture-{k}"
+# Lectures whose notes share a page with an earlier lecture: lecture 8 -> the Lectures 7 and 8 page.
+MERGED = {8: 7}
+NAV_LABEL = {7: "Lectures 7–8"}
+
+def lecture_page(k):  return f"{COURSE}-lecture-{MERGED.get(k, k)}"
 def sheet_page(k):    return f"{COURSE}-sheet-{k}"
 
 def page_of(name):
@@ -211,12 +215,16 @@ def nav(path):
     exists = lambda p: os.path.exists(p + ".md")
     items = []
     if kind == "lecture":
-        if exists(lecture_page(k-1)): items.append(f'<a href="{lecture_page(k-1)}.html">← Lecture {k-1}</a>')
+        prev, nxt = k - 1, k + 1
+        while prev in MERGED: prev -= 1                      # lecture 8 lives on the lecture 7 page
+        prev = MERGED.get(prev, prev)
+        while MERGED.get(nxt, nxt) == k: nxt += 1
+        if exists(lecture_page(prev)): items.append(f'<a href="{lecture_page(prev)}.html">← {NAV_LABEL.get(prev, f"Lecture {prev}")}</a>')
         if exists(sheet_page(k)): items.append(f'<a href="{sheet_page(k)}.html">Exercise Sheet {k}</a>')
-        if exists(lecture_page(k+1)): items.append(f'<a href="{lecture_page(k+1)}.html">Lecture {k+1} →</a>')
+        if exists(lecture_page(nxt)): items.append(f'<a href="{lecture_page(nxt)}.html">{NAV_LABEL.get(nxt, f"Lecture {nxt}")} →</a>')
     else:
         if exists(sheet_page(k-1)): items.append(f'<a href="{sheet_page(k-1)}.html">← Exercise Sheet {k-1}</a>')
-        if exists(lecture_page(k)): items.append(f'<a href="{lecture_page(k)}.html">Lecture {k} notes</a>')
+        if exists(lecture_page(k)): items.append(f'<a href="{lecture_page(k)}.html">{NAV_LABEL.get(k, f"Lecture {k}")} notes</a>')
         if exists(sheet_page(k+1)): items.append(f'<a href="{sheet_page(k+1)}.html">Exercise Sheet {k+1} →</a>')
     if exists(f"{COURSE}-results"): items.append(f'<a href="{COURSE}-results.html">Results so far</a>')
     items.append(f'<a href="{COURSE}.html">Course page</a>')

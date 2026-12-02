@@ -199,4 +199,4 @@ A positive lower bound on $$\mathrm{KL}(\mu \,\Vert\, \nu)$$, of order $$\Delta^
 - R. R. Bahadur and L. J. Savage, The nonexistence of certain statistical procedures in nonparametric problems, *Annals of Mathematical Statistics* 27 (1956), 1115–1122: Part II.
 - S. Agrawal, S. Juneja and W. M. Koolen, Regret minimization in heavy-tailed bandits, *COLT* 2021: Part III.
 
-<nav class="notes-nav" aria-label="Course notes"><a href="course-rl-2026-sheet-5.html">← Exercise Sheet 5</a><a href="course-rl-2026-lecture-6.html">Lecture 6 notes</a><a href="course-rl-2026-results.html">Results so far</a><a href="course-rl-2026.html">Course page</a></nav>
+<nav class="notes-nav" aria-label="Course notes"><a href="course-rl-2026-sheet-5.html">← Exercise Sheet 5</a><a href="course-rl-2026-lecture-6.html">Lecture 6 notes</a><a href="course-rl-2026-sheet-7.html">Exercise Sheet 7 →</a><a href="course-rl-2026-results.html">Results so far</a><a href="course-rl-2026.html">Course page</a></nav>

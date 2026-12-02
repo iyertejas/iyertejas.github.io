@@ -360,3 +360,9 @@ details.solution > summary:hover{color:var(--accent)}
 details.solution[open]{border-left:3px solid var(--soft);padding-left:1rem}
 details.solution[open] > summary{margin-bottom:.4rem}
 @media (prefers-reduced-motion:reduce){details.solution > summary::before{transition:none}}
+/* ===== Thompson sampling (Lectures 7 and 8) ===== */
+#ts-demo select,#tsrun-demo select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:2px;padding:.3rem .5rem}
+#ts-demo .status,#tsrun-demo .status{min-height:3em;max-width:72ch;margin:.3rem 0 .6rem}
+#ts-demo .rt-table{max-width:46rem;margin-top:.4rem}
+#tsrun-demo .small-lab{margin-top:.6rem}
+#trLow{margin-top:.8rem}

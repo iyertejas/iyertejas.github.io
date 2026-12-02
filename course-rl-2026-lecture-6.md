@@ -91,7 +91,7 @@ Indeed, $$m \mapsto B_s(m)$$ is nondecreasing and continuous on $$[0, 1)$$ with 
 
 {% include sim-kinf-run.html %}
 
-Three arms with means $$0.6$$, $$0.5$$ and $$0.4$$, and $$n = 1000$$. Each arm has a row per policy, labelled with its number of pulls. Each reward is $$m_a \pm 0.1$$ with probability $$\frac12$$ each, always $$m_a$$, or Bernoulli. For UCB, $$\sigma = \frac12$$, since rewards in $$[0, 1]$$ are $$\frac12$$-sub-Gaussian.
+Three arms with means $$0.6$$, $$0.5$$ and $$0.4$$, and $$n = 1000$$. Each arm has a row per policy, labelled with its number of pulls. Each reward is $$m_a \pm 0.1$$ with probability $$\frac12$$ each, always $$m_a$$, or Bernoulli. For [UCB](course-rl-2026-lecture-2.html#algorithm-2-5), $$\sigma = \frac12$$, since rewards in $$[0, 1]$$ are $$\frac12$$-sub-Gaussian.
 {: .caption}
 
 ## 4. Asymptotic optimality
@@ -135,7 +135,7 @@ Stopping short of the Kelly stake keeps the logarithms bounded below, so that th
 
 ## 5. Next lecture
 
-Lecture 7 turns to Thompson sampling.
+[Lectures 7 and 8](course-rl-2026-lecture-7.html) turn to Thompson sampling.
 
 ## Check yourself
 
@@ -150,4 +150,4 @@ Six true-or-false questions on this lecture. Decide, then click to see the reaso
 - T. M. Cover, Universal portfolios, *Mathematical Finance* 1 (1991), 1–29: averaging over investment strategies, as in [Lemma 6.1](#lemma-6-1).
 - T. Lattimore and C. Szepesvári, *Bandit Algorithms*, Cambridge University Press, 2020, freely available [online](https://tor-lattimore.com/downloads/book/book.pdf): Chapter 10 (KL-UCB).
 
-<nav class="notes-nav" aria-label="Course notes"><a href="course-rl-2026-lecture-5.html">← Lecture 5</a><a href="course-rl-2026-sheet-6.html">Exercise Sheet 6</a><a href="course-rl-2026-results.html">Results so far</a><a href="course-rl-2026.html">Course page</a></nav>
+<nav class="notes-nav" aria-label="Course notes"><a href="course-rl-2026-lecture-5.html">← Lecture 5</a><a href="course-rl-2026-sheet-6.html">Exercise Sheet 6</a><a href="course-rl-2026-lecture-7.html">Lectures 7–8 →</a><a href="course-rl-2026-results.html">Results so far</a><a href="course-rl-2026.html">Course page</a></nav>

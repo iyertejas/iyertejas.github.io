@@ -1,0 +1,32 @@
+<div class="quiz" id="check">
+<div class="q" data-answer="true">
+<p class="q-text"><b>1.</b> Given the history, Thompson sampling plays arm \(a\) with the posterior probability that \(\mu_{\theta_a}\) has the highest mean.</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>True. Given \(H_{t-1}\), the sample \(\tilde\theta(t)\) has the law of \(\theta\), so the arm that is best for the sample is the best arm with exactly its posterior probability. In the first simulation, the frequencies approach these probabilities.</p></div>
+</div>
+<div class="q" data-answer="false">
+<p class="q-text"><b>2.</b> Like UCB, Thompson sampling plays the same arm whenever the history is the same.</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>False. UCB is deterministic: its index is a function of the history. Thompson sampling draws a fresh sample in each round, so the same history can lead to different arms. On the reward table this randomness comes from the uniform \(U_t\) (<a href="course-rl-2026-sheet-7.html#exercise-7-1">Exercise 7.1</a>).</p></div>
+</div>
+<div class="q" data-answer="true">
+<p class="q-text"><b>3.</b> With Bernoulli arms and the uniform prior, the posterior of arm \(a\) depends on the history only through arm \(a\)'s numbers of successes and failures, whatever the policy.</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>True. In the proof of <a href="#lemma-7-3">Lemma 7.3</a> the policy factors do not depend on \(\theta\), so they cancel; what remains is a product over the arms of \(\vartheta_a^{S_a}(1 - \vartheta_a)^{F_a}\).</p></div>
+</div>
+<div class="q" data-answer="false">
+<p class="q-text"><b>4.</b> <a href="#theorem-8-4">Theorem 8.4</a> assumes that the means were drawn from the uniform prior.</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>False. The environment \(\nu\) is fixed, and the bound holds for every \(\nu\) with \(m^* &lt; 1\). The prior is part of the policy, a choice made by the learner.</p></div>
+</div>
+<div class="q" data-answer="false">
+<p class="q-text"><b>5.</b> The level \(y &lt; m^*\) in <a href="#lemma-7-8">Lemma 7.8</a> is only a convenience: the proof of <a href="#theorem-8-4">Theorem 8.4</a> would work just as well with \(y = m^*\).</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>False. The optimal arm's sample is below \(m^*\) about half of the time, so with \(y = m^*\) each term \(1/p_{S_{1,j},F_{1,j}}(y) - 1\) is of order \(1\), and the first sum grows like \(n\). The margin \(m^* - y\) is what makes the sum finite in <a href="#lemma-8-3">Lemma 8.3</a>.</p></div>
+</div>
+<div class="q" data-answer="false">
+<p class="q-text"><b>6.</b> In the proof of <a href="#lemma-8-2">Lemma 8.2</a>, the Chernoff bound of <a href="course-rl-2026-lecture-1.html#theorem-1-10">Theorem 1.10</a> would give the same constant as <a href="#lemma-8-1">Lemma 8.1</a>.</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>False. <a href="course-rl-2026-lecture-1.html#theorem-1-10">Theorem 1.10</a> gives \(\mathbb P(\mathrm{Bin}(N, y) \le Nx) \le e^{-2N(y - x)^2}\), and \(2(y - x)^2 &lt; \mathrm{kl}(x, y)\) when \(x \ne y\). The bound would be about \(\log n/(2(m^* - m_a)^2)\) pulls, which is larger than the Lai–Robbins constant \(\log n/\mathrm{kl}(m_a, m^*)\).</p></div>
+</div>
+</div>
