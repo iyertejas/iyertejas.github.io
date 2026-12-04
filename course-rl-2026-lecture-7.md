@@ -52,12 +52,12 @@ $$
 Let $$B = B_1 \times \dots \times B_K$$ with Borel sets $$B_a \subseteq [0, 1]$$. Since $$\theta$$ is uniform on $$[0, 1]^K$$, the policy factors, which do not depend on $$\theta$$, cancel:
 
 $$
-\begin{aligned} \mathbb P(\theta \in B \mid H_t = h_t) &= \frac{\int_B \prod_{a=1}^K \vartheta_a^{S_a}(1 - \vartheta_a)^{F_a}\, d\vartheta}{\int_{[0,1]^K} \prod_{a=1}^K \vartheta_a^{S_a}(1 - \vartheta_a)^{F_a}\, d\vartheta} \\ &= \prod_{a=1}^K \frac{\int_{B_a} \vartheta^{S_a}(1 - \vartheta)^{F_a}\, d\vartheta}{B(1 + S_a, 1 + F_a)}. \end{aligned}
+\begin{aligned} \mathbb P(\theta \in B \mid H_t = h_t) &= \frac{\int_B \prod_{a=1}^K \theta_a^{S_a}(1 - \theta_a)^{F_a}\, d\theta}{\int_{[0,1]^K} \prod_{a=1}^K \theta_a^{S_a}(1 - \theta_a)^{F_a}\, d\theta} \\ &= \prod_{a=1}^K \frac{\int_{B_a} \theta_a^{S_a}(1 - \theta_a)^{F_a}\, d\theta_a}{B(1 + S_a, 1 + F_a)}. \end{aligned}
 $$
 
 This is the probability that independent random variables with laws $$\mathrm{Beta}(1 + S_a, 1 + F_a)$$, $$a = 1, \dots, K$$, lie in $$B_1, \dots, B_K$$. Product sets determine a law on $$[0, 1]^K$$. $$\square$$
 
-**Remark 7.4 (other reward laws).** The same argument works for arms that are not Bernoulli. If each $$\mu_x$$ has a density $$f(\cdot \mid x)$$ with respect to a common measure $$\lambda$$ (counting measure on $$\{0, 1\}$$ above, Lebesgue measure for Gaussian arms), then given $$H_t$$ the posterior has density proportional to $$\prod_{s=1}^t f(X_s \mid \vartheta_{A_s})$$ with respect to the prior: the policy factors cancel as before.
+**Remark 7.4 (other reward laws).** The same argument works for arms that are not Bernoulli. If each $$\mu_x$$ has a density $$f(\cdot \mid x)$$ with respect to a common measure $$\lambda$$ (counting measure on $$\{0, 1\}$$ above, Lebesgue measure for Gaussian arms), then given $$H_t$$ the posterior has density proportional to $$\prod_{s=1}^t f(X_s \mid \theta_{A_s})$$ with respect to the prior: the policy factors cancel as before.
 {: #remark-7-4}
 
 ## 2. Thompson sampling
