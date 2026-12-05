@@ -1,0 +1,52 @@
+# Course assistant
+
+The "Ask about the notes" panel on the bandits course pages (`chat.js` in the site root) sends questions to this Cloudflare Worker. The Worker answers from the course pages, using an open-weight model on Workers AI (`gpt-oss-120b` by default; change `MODEL` in `wrangler.toml`).
+
+## How it decides whether to answer
+
+The model's own confidence is not trusted. An answer is shown only if both of these checks pass; otherwise the student is told to email the lecturer.
+
+- **Retrieval check.** Keyword search (BM25) picks up to 20 candidate passages, and a reranker (`bge-reranker-base`) scores each one between 0 and 1. The best score must reach `MIN_RELEVANCE`. The check is skipped when the question names a numbered result or exercise that exists, such as "Lemma 7.3" or "Exercise 7.1(b)". If no passage shares a word with the question, the Worker stops without calling any model.
+- **Citation check.** The model gets the 6 best passages. For each passage it uses, it must copy one sentence from it word for word. Sources whose sentence isn't really in the passage are dropped (differences in TeX spacing are ignored). If no source survives, the answer is not shown.
+
+The passages are the course page, the lecture notes and the exercise sheets with their solutions. The one-line "Results so far" page is left out, because the notes have the full statements. If a sheet is posted before its solutions, the model is told to give a hint rather than solve it.
+
+Questions are not stored anywhere.
+
+The Worker re-reads the pages from GitHub every 10 minutes. After you push new notes there is nothing to redeploy.
+
+## Set it up (once)
+
+This needs Node.js and a free Cloudflare account. Run these in this folder:
+
+```sh
+npx wrangler login
+npx wrangler secret put ADMIN_TOKEN         # any long random string, e.g. from: openssl rand -hex 24 (only for eval/run.mjs)
+npx wrangler deploy                         # prints the URL, https://course-chat.<you>.workers.dev
+```
+
+Then put that URL in `course_chat_url` in the site's `_config.yml` and push. While `course_chat_url` is empty, the panel doesn't appear.
+
+## Choose the relevance threshold
+
+`MIN_RELEVANCE = "0.2"` is a starting guess. To check it against real reranker scores, run:
+
+```sh
+node eval/run.mjs https://course-chat.<you>.workers.dev <ADMIN_TOKEN>
+```
+
+This asks the questions in `eval/questions.json`: some the notes answer and some they don't. For each one it prints the best reranker score and what happened. Set `MIN_RELEVANCE` between the two groups, then run `npx wrangler deploy` again. With the admin token, the Worker also returns its working (the candidates, the scores and the model's raw reply), so a wrong decision can be traced.
+
+## Limits
+
+- **Rate limit:** each IP address can ask 8 questions a minute.
+- **Length limit:** questions can be at most 1200 characters.
+- **Cost:** Workers AI has a daily free allocation, and you can watch usage in the Cloudflare dashboard. If the Worker fails for any reason, students see "unavailable, email the lecturer".
+
+## Tests
+
+```sh
+node --test test/
+```
+
+The tests run offline against the pages in this checkout, with stand-ins for the models. They check the chunking, the links to anchors and both checks, but not the quality of real answers.

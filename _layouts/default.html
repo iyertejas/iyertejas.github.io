@@ -43,5 +43,6 @@
 {% if page.sims %}<script src="sims.js?v={{ site.time | date: '%s' }}"></script>{% endif %}
 {% if page.body_class contains "notes" %}<script src="refs.js?v={{ site.time | date: '%s' }}" defer></script>
 <script src="hints.js?v={{ site.time | date: '%s' }}" defer></script>{% endif %}
+{% if site.course_chat_url != "" and page.name contains "course-rl-2026" %}<script src="chat.js?v={{ site.time | date: '%s' }}" data-endpoint="{{ site.course_chat_url }}" data-page="{{ page.name | replace: '.md', '.html' }}" defer></script>{% endif %}
 </body>
 </html>

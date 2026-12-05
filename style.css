@@ -366,3 +366,31 @@ details.solution[open] > summary{margin-bottom:.4rem}
 #ts-demo .rt-table{max-width:46rem;margin-top:.4rem}
 #tsrun-demo .small-lab{margin-top:.6rem}
 #trLow{margin-top:.8rem}
+
+/* ===== Course assistant (chat.js) ===== */
+.cchat-open{position:fixed;right:1.2rem;bottom:1.2rem;z-index:40;background:var(--paper);box-shadow:0 1px 6px color-mix(in srgb,var(--ink) 14%,transparent)}
+.cchat-open:hover{background:color-mix(in srgb,var(--accent) 10%,var(--paper))}
+.cchat{position:fixed;right:1.2rem;bottom:1.2rem;z-index:41;width:min(25rem,calc(100vw - 2.4rem));height:min(36rem,calc(100dvh - 2.4rem));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--rule);border-radius:2px;box-shadow:0 4px 24px color-mix(in srgb,var(--ink) 18%,transparent);font-size:1rem}
+.cchat[hidden],.cchat-open[hidden]{display:none}
+.cchat-head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;padding:.9rem 1rem .3rem}
+.cchat-head h2{font-size:1rem;margin:0}
+.cchat-close{font:inherit;font-family:var(--sans);font-size:.85rem;color:var(--muted);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:.18em}
+.cchat-close:hover{background:none;color:var(--accent)}
+.cchat-intro{font-family:var(--sans);font-size:.76rem;line-height:1.45;color:var(--muted);margin:0;padding:0 1rem .7rem;border-bottom:1px solid var(--rule)}
+.cchat-log{flex:1;min-height:0;overflow-y:auto;padding:.8rem 1rem;overscroll-behavior:contain}
+.cchat-msg{margin:0 0 1rem;line-height:1.45}
+.cchat-msg p{margin:0 0 .5em}
+.cchat-msg p:last-child{margin-bottom:0}
+.cchat-user{margin-left:2.5rem;padding:.45rem .7rem;background:var(--paper);border-radius:2px}
+.cchat-bot .katex-display{margin:.5em 0;overflow-x:auto;overflow-y:hidden}
+.cchat-fallback,.cchat-note{color:var(--muted);font-style:italic}
+.cchat-src{font-family:var(--sans);font-size:.78rem;color:var(--muted)}
+.cchat-wait{font-family:var(--sans);font-size:.85rem;color:var(--muted);margin:0 0 1rem}
+.cchat-form{display:flex;gap:.5rem;align-items:flex-end;padding:.7rem 1rem 1rem;border-top:1px solid var(--rule)}
+.cchat-form textarea{flex:1;resize:none;font:inherit;font-size:.95rem;line-height:1.4;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:2px;padding:.4rem .55rem}
+.cchat-form textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+@media (max-width:640px){
+  .cchat{right:0;bottom:0;width:100vw;height:82dvh;border-left:0;border-right:0;border-bottom:0}
+  .cchat-open{right:.8rem;bottom:.8rem}
+}
+@media print{.cchat,.cchat-open{display:none}}

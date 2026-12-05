@@ -1,0 +1,25 @@
+{
+  "in_notes": [
+    "What is the posterior for Bernoulli arms with the uniform prior?",
+    "Why does Thompson sampling explore?",
+    "What is the regret decomposition?",
+    "How is the confidence width in UCB chosen?",
+    "What does sub-Gaussian mean?",
+    "What does the Lai-Robbins lower bound say?",
+    "What is K_inf?",
+    "What is testing by betting?",
+    "How do I start Exercise 7.1(b)?",
+    "Where and when are the lectures?",
+    "How is the oral exam organised?",
+    "What is the difference between explore-then-commit and UCB?"
+  ],
+  "not_in_notes": [
+    "How does PPO work?",
+    "What is the capital of France?",
+    "Can you write me a Python implementation of DQN?",
+    "Who proved the law of the iterated logarithm?",
+    "What will be on the exam?",
+    "Is Thompson sampling optimal for linear bandits?",
+    "What is the regret of EXP3 against an adversary?"
+  ]
+}

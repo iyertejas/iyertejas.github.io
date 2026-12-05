@@ -2,6 +2,9 @@ title: Tejas Iyer
 description: Tejas Iyer, probabilist at the Weierstrass Institute (WIAS) Berlin.
 cv_url: cv.pdf
 photo_credit: 'Photo: Petra Lein, Archives of the Mathematisches Forschungsinstitut Oberwolfach. <a href="https://creativecommons.org/licenses/by-sa/2.0/de/">CC BY-SA 2.0 DE</a>'
+# Course assistant on the bandits course pages (chat.js, _tools/course-chat).
+# Leave empty to hide it; set to the Worker's URL once deployed.
+course_chat_url: ""
 markdown: kramdown
 kramdown:
   input: GFM
