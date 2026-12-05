@@ -21,8 +21,8 @@ I am a member of the Interacting Random Systems group at WIAS, within the DFG pr
 
 ## News
 
-- **Nov 2026.** I am co-organising the workshop [*Stochastic Processes with Reinforcement*](https://www.wias-berlin.de/workshops/SPR26/) with Elena Magnanini at WIAS Berlin, 3–6 November 2026.
-- **Winter 2026/27.** New course at TU Berlin: [Advanced Probabilistic Methods Related to Reinforcement Learning](course-rl-2026.html). Lecture notes go online after each lecture, with interactive simulations: [Lecture 1](course-rl-2026-lecture-1.html) has a slot machine to play.
+- **Winter 2026/27.** New course at TU Berlin: [Advanced Probabilistic Methods Related to Reinforcement Learning](course-rl-2026.html). Notes for Lectures 1–8 are online, with exercise solutions and interactive simulations: [Lecture 1](course-rl-2026-lecture-1.html) has a slot machine to play.
+- **Nov 2026.** [*Permutations in competing growth processes and balls-in-bins*](https://arxiv.org/abs/2510.07104), with Johannes Bäumler, has been accepted in *Random Structures & Algorithms*.
 
 ## Contact
 
