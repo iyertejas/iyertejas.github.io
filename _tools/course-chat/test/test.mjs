@@ -19,7 +19,7 @@ globalThis.fetch = async url => {
   try { return new Response(read(f)); } catch { return new Response("", { status: 404 }); }
 };
 
-function env({ rerank = 0.9, reply = "" } = {}) {
+function env({ rerank = 0.9, reply = "", rewriteReply = null } = {}) {
   const calls = { llm: 0, rerank: 0 };
   return {
     calls,
@@ -27,6 +27,7 @@ function env({ rerank = 0.9, reply = "" } = {}) {
     COURSE_NAME: "Bandits", CONTACT: "first.lastname@wias-berlin.de",
     ALLOWED_ORIGINS: "https://iyertejas.github.io", MIN_RELEVANCE: "0.2",
     MODEL: "@cf/test",
+    REWRITE_MODEL: rewriteReply ? "@cf/rewrite" : undefined,
     AI: {
       async run(model, input) {
         if (model.includes("reranker")) {
@@ -34,6 +35,7 @@ function env({ rerank = 0.9, reply = "" } = {}) {
           const logit = p => Math.log(p / (1 - p));
           return { response: input.contexts.map((_, id) => ({ id, score: logit(rerank * (1 - id / 100)) })) };
         }
+        if (model === "@cf/rewrite") { calls.rewrite = (calls.rewrite || 0) + 1; return { response: rewriteReply }; }
         calls.llm++;
         return { response: typeof reply === "function" ? reply(input) : reply };
       },
@@ -166,4 +168,30 @@ test("a request for a hint hides the solutions from the model and asks for a hin
   assert.equal(r.status, "answer", JSON.stringify(r.debug));
   assert.ok(!seen.includes("Solution:"));
   assert.match(seen, /wants a hint/);
+});
+
+test("query rewriting finds passages for a German question, and only adds candidates", async () => {
+  const e = env({ reply: quoting(), rewriteReply: "QUERY: definition of regret of a policy\nINTENT: explain" });
+  const q = "Was bedeutet Bedauern genau?";
+  const off = await answer(e, { messages: [{ role: "user", content: q }], page: "course-rl-2026.html", useRewrite: false });
+  assert.equal(off.status, "fallback");
+  const on = await answer(e, { messages: [{ role: "user", content: q }], page: "course-rl-2026.html" }, { debug: true });
+  assert.equal(on.status, "answer", JSON.stringify(on.debug));
+  assert.equal(on.rewrite.intent, "explain");
+  assert.ok(on.debug.keyword.includes("Definition 1.5"));
+});
+
+test("a rewrite marking a hint request hides the solutions", async () => {
+  let seen = "";
+  const e = env({ rewriteReply: "QUERY: exercise 7.1(b) inverse distribution function\nINTENT: hint",
+    reply: input => { seen = input.messages.at(-1).content; return quoting()(input); } });
+  await ask(e, "Can you give me a nudge on 7.1(b)?", "course-rl-2026-sheet-7.html");
+  assert.ok(!seen.includes("Solution:"));
+});
+
+test("a failing rewrite model does not stop the answer", async () => {
+  const e = env({ reply: quoting(), rewriteReply: "garbage" });
+  const r = await ask(e, "What is regret?");
+  assert.equal(r.status, "answer");
+  assert.equal(r.rewrite, null);
 });

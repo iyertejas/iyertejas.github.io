@@ -7,6 +7,8 @@ binding = "AI"
 
 [vars]
 MODEL = "@cf/openai/gpt-oss-120b"
+# Smaller, faster model that rewrites each question into a search query. Remove to switch rewriting off.
+REWRITE_MODEL = "@cf/openai/gpt-oss-20b"
 REPO = "iyertejas/iyertejas.github.io"
 BRANCH = "main"
 COURSE_INDEX = "course-rl-2026.md"

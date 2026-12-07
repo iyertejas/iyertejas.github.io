@@ -7,6 +7,7 @@ The "Ask about the notes" panel on the bandits course pages (`chat.js` in the si
 The model's own confidence is not trusted. An answer is shown only if both of these checks pass; otherwise the student is told to email the lecturer.
 
 - **Retrieval check.** Keyword search (BM25) picks up to 20 candidate passages, and a reranker (`bge-reranker-base`) scores each one between 0 and 1. The best score must reach `MIN_RELEVANCE` (currently off; see below). The check is skipped when the question names a numbered result or exercise that exists, such as "Lemma 7.3" or "Exercise 7.1(b)". If no passage shares a word with the question, the Worker stops without calling any model.
+- **Query rewriting.** Before retrieval, a smaller model (`gpt-oss-20b`, set by `REWRITE_MODEL`) turns the latest message into a standalone English search query in the notes' terms, so that follow-ups ("why?") and questions in German find the right passages. It also says whether the student wants a hint. The rewrite only adds candidates: the original question is still searched, and nothing is decided on the rewrite alone.
 - **Citation check.** The model gets the 6 best passages. For each passage it uses, it must copy one sentence from it word for word. Sources whose sentence isn't really in the passage are dropped (differences in TeX spacing are ignored). If no source survives, the answer is not shown.
 
 The passages are the course page, the lecture notes and the exercise sheets with their solutions. The one-line "Results so far" page is left out, because the notes have the full statements. If a sheet is posted before its solutions, the model is told to give a hint rather than solve it.
@@ -21,7 +22,7 @@ This needs Node.js and a free Cloudflare account. Run these in this folder:
 
 ```sh
 npx wrangler login
-npx wrangler secret put ADMIN_TOKEN         # any long random string, e.g. from: openssl rand -hex 24 (only for eval/run.mjs)
+npx wrangler secret put ADMIN_TOKEN         # optional: any long random string (openssl rand -hex 24); lets you see the Worker's working
 npx wrangler deploy                         # prints the URL, https://course-chat.<you>.workers.dev
 ```
 
@@ -32,10 +33,10 @@ Then put that URL in `course_chat_url` in the site's `_config.yml` and push. Whi
 `MIN_RELEVANCE` is set to 0 (off). In the first tests the reranker did not separate questions the notes answer from those they don't: "What is regret?" scored 0.05 and "How does PPO work?" 0.07. The model's "not in the notes" verdict and the citation check stopped every out-of-scope question tried (PPO, EXP3, linear bandits), and questions sharing no word with the notes never reach a model. To check this again later, run:
 
 ```sh
-node eval/run.mjs https://course-chat.<you>.workers.dev <ADMIN_TOKEN>
+node eval/run.mjs https://course-chat.<you>.workers.dev
 ```
 
-This asks the questions in `eval/questions.json`: some the notes answer and some they don't. For each one it prints the best reranker score and what happened. If the two groups ever separate cleanly, set `MIN_RELEVANCE` between them and run `npx wrangler deploy` again. With the admin token, the Worker also returns its working (the candidates, the scores and the model's raw reply), so a wrong decision can be traced.
+This asks the questions in `eval/questions.json` (in English and German, follow-ups, hint requests, and questions the notes don't cover), each with and without query rewriting, and prints what happened. Every reply also carries the best reranker score, the reason for any fallback and the rewritten query. Sending the header `X-Debug-Token: <ADMIN_TOKEN>` additionally returns the candidates and the model's raw reply.
 
 ## Limits
 

@@ -13,6 +13,7 @@ import { chunkPage, coursePages } from "./corpus.js";
 import { Index } from "./retrieve.js";
 import { parseReply, verify } from "./checks.js";
 
+const VERSION = "2026-12-08b";
 const RERANKER = "@cf/baai/bge-reranker-base";
 const CACHE_MS = 10 * 60 * 1000;
 const MAX_PASSAGES = 6;
@@ -45,6 +46,7 @@ Rules:
 - If the student asks for the solution of an exercise and its passage has no "Solution:" text, do not solve it: give a hint that points to the results in the notes that help.
 - When a passage gives a numbered definition or result (for example "Definition 1.5"), answer from it and cite it, rather than from informal descriptions elsewhere.
 - Keep to the notes' notation and terminology (for example "policy", not "algorithm"), and name results as the notes do (for example "Theorem 8.4"); never mention "passages".
+- Answer in the language of the student's question.
 - Be brief: a few sentences, rigorous but no more technical than the notes. If you use a symbol the student did not use, say what it is.
 - Write maths in LaTeX with \\( ... \\) inline and \\[ ... \\] for displays. Do not use dollar signs. Plain text otherwise; **bold** is allowed.
 - For each passage you relied on, give its id and one sentence copied exactly from it, character for character.
@@ -60,6 +62,44 @@ or, when the passages do not answer the question:
 STATUS: not_in_notes
 SOURCES:
 ANSWER:`;
+}
+
+// Query rewriting: a small model turns the latest question into a standalone English
+// search query in the notes' terms (resolving "why?" and translating German), and says
+// what the student wants. The rewrite only adds retrieval candidates: the original
+// question is still searched, and the answer still has to pass the citation check.
+const REWRITE_PROMPT = `You turn a student's latest message, in a course on bandits and reinforcement learning, into a search query for the course notes, which are in English.
+- Resolve references to earlier messages ("it", "why?", "and for Gaussian arms?"), so that the query stands on its own.
+- Translate into English, using the standard terms of the field (regret, policy, arm, sub-Gaussian, Kullback-Leibler divergence, Thompson sampling, ...).
+- Keep it short: the key terms only. Do not answer, and do not add topics the student did not ask about.
+Then say what the student wants: explain (understand a concept or result), hint (help starting or getting unstuck on an exercise), solution (a full solution), organisation (dates, rooms, exam, admin) or other.
+
+Reply in exactly this format and nothing else:
+QUERY: the search query
+INTENT: one of explain, hint, solution, organisation, other`;
+
+export function parseRewrite(raw) {
+  const s = String(raw || "");
+  const query = (s.match(/QUERY:\s*(.+)/i) || [])[1]?.trim();
+  const intent = (s.match(/INTENT:\s*(\w+)/i) || [])[1]?.toLowerCase();
+  return query ? { query: query.slice(0, 300), intent: intent || "other" } : null;
+}
+
+async function rewrite(env, messages) {
+  const convo = messages.slice(-5).map(m => `${m.role === "user" ? "Student" : "Assistant"}: ${String(m.content).slice(0, 600)}`).join("\n\n");
+  const r = await env.AI.run(env.REWRITE_MODEL, {
+    messages: [{ role: "system", content: REWRITE_PROMPT }, { role: "user", content: convo }],
+    max_tokens: 800,
+    temperature: 0,
+  });
+  return parseRewrite(modelText(r));
+}
+
+// Alternate two ranked lists, dropping repeats.
+function interleave(a, b) {
+  const out = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) for (const x of [a[i], b[i]]) if (x && !out.includes(x)) out.push(x);
+  return out;
 }
 
 function passagesBlock(passages) {
@@ -106,7 +146,7 @@ const HINT = /\b(hint|stuck|how (do|should|can|would) (i|we|one) (start|begin|ap
 
 const SMALL_TALK = /^\s*(hi|hello|hey|hallo|thanks?|thank you|danke|cheers|ok(ay)?|great|cool)\b[\s!.]*$/i;
 
-export async function answer(env, { messages, page }, { debug = false } = {}) {
+export async function answer(env, { messages, page, useRewrite = true }, { debug = false } = {}) {
   const userTurns = messages.filter(m => m.role === "user").map(m => m.content);
   const question = userTurns[userTurns.length - 1];
   if (SMALL_TALK.test(question)) {
@@ -116,19 +156,27 @@ export async function answer(env, { messages, page }, { debug = false } = {}) {
   const { index, pages } = await loadCorpus(env);
   if (!pages.has(page)) page = null;
 
+  let rw = null, rwError = null;
+  if (useRewrite && env.REWRITE_MODEL) {
+    try { rw = await rewrite(env, messages); } catch (e) { rwError = String(e); console.log("rewrite failed:", rwError); }
+  }
+
   // Follow-ups ("why?") need the previous question to retrieve anything.
   const query = userTurns.slice(-2).join("\n");
-  const named = index.named(question);
-  const keyword = index.search(query, { k: 20, page });
-  const candidates = [...new Set([...named, ...keyword.map(r => r.chunk)])];
-  const dbg = debug ? { named: named.map(c => c.label), keyword: keyword.slice(0, 8).map(r => [r.chunk.label, +r.score.toFixed(2)]) } : null;
-  if (!candidates.length) return { ...fallback(env, "no passage matches"), debug: dbg };
+  const named = [...new Set([...index.named(question), ...(rw ? index.named(rw.query) : [])])];
+  const kwOrig = index.search(query, { k: 20, page }).map(r => r.chunk);
+  const kwRw = rw ? index.search(rw.query, { k: 20, page }).map(r => r.chunk) : [];
+  const keyword = interleave(kwRw, kwOrig).slice(0, 30);
+  const candidates = [...new Set([...named, ...keyword])];
+  const meta = { version: VERSION, rewrite: rw || (rwError ? { error: rwError } : null) };
+  const dbg = debug ? { named: named.map(c => c.label), keyword: keyword.slice(0, 10).map(c => c.label) } : null;
+  if (!candidates.length) return { ...fallback(env, "no passage matches"), ...meta, debug: dbg };
 
   // Retrieval check: rerank the candidates against the question.
   let ranked;
   try {
     const rr = await env.AI.run(RERANKER, {
-      query: query.slice(0, 1000),
+      query: (rw ? rw.query : query).slice(0, 1000),
       contexts: candidates.map(c => ({ text: `${c.label}${c.name ? ` (${c.name})` : ""}. ${c.text}`.slice(0, 900) })),
       top_k: candidates.length,
     });
@@ -147,14 +195,14 @@ export async function answer(env, { messages, page }, { debug = false } = {}) {
   if (dbg) dbg.reranked = ranked.slice(0, 8).map(x => [x.chunk.label, x.score == null ? null : +x.score.toFixed(3)]);
   const minRel = parseFloat(env.MIN_RELEVANCE);
   const relevant = named.length > 0 || (best != null ? best >= minRel : keyword.length > 0);
-  if (!relevant) return { ...fallback(env, "nothing relevant enough"), best, debug: dbg };
+  if (!relevant) return { ...fallback(env, "nothing relevant enough"), best, ...meta, debug: dbg };
 
   // Always include the two numbered results (definitions, theorems, ...) that match the
   // question best by keywords: the reranker tends to undervalue them, being heavy on TeX.
-  const numbered = keyword.map(r => r.chunk).filter(c => /^(Definition|Theorem|Lemma|Corollary|Proposition|Remark|Example|Algorithm) /.test(c.label)).slice(0, 2);
+  const numbered = keyword.filter(c => /^(Definition|Theorem|Lemma|Corollary|Proposition|Remark|Example|Algorithm) /.test(c.label)).slice(0, 2);
   const chosen = [...new Set([...named, ...numbered, ...ranked.map(x => x.chunk)])].slice(0, MAX_PASSAGES);
   // For a hint, the model doesn't see the released solutions, so it can't hand them over.
-  const wantsHint = HINT.test(question);
+  const wantsHint = HINT.test(question) || rw?.intent === "hint";
   const passages = chosen.map((chunk, i) => ({
     sid: `S${i + 1}`,
     chunk: wantsHint ? { ...chunk, text: chunk.text.replace(/\n\nSolution:[\s\S]*?(?=\n\n(Hint:|\([a-z]\))|$)/g, "") } : chunk,
@@ -177,7 +225,7 @@ export async function answer(env, { messages, page }, { debug = false } = {}) {
   if (!raw) console.log("empty model reply; keys:", Object.keys(r || {}).join(","));
   const checked = verify(parseReply(raw), passages);
   if (dbg) { dbg.raw = raw; dbg.check = checked.ok ? "passed" : checked.reason; }
-  if (!checked.ok) return { ...fallback(env, checked.reason), best, debug: dbg };
+  if (!checked.ok) return { ...fallback(env, checked.reason), best, ...meta, debug: dbg };
 
   return {
     status: "answer",
@@ -189,6 +237,7 @@ export async function answer(env, { messages, page }, { debug = false } = {}) {
       quote: s.quote,
     })),
     best,
+    ...meta,
     debug: dbg,
   };
 }
@@ -219,7 +268,7 @@ export default {
     const debug = !!env.ADMIN_TOKEN && req.headers.get("X-Debug-Token") === env.ADMIN_TOKEN;
     let out;
     try {
-      out = await answer(env, { messages, page: String(body.page || "") }, { debug });
+      out = await answer(env, { messages, page: String(body.page || ""), useRewrite: body.rewrite !== false }, { debug });
     } catch (e) {
       console.error(e);
       return json({ status: "error", message: `The assistant is unavailable right now. You can email the lecturer: ${env.CONTACT}.` }, headers, 503);
