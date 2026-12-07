@@ -20,7 +20,7 @@ jobs:
           node-version: 22
 
       - name: Run the tests
-        run: node --test _tools/course-chat/test/
+        run: node --test _tools/course-chat/test/test.mjs
 
       - name: Check the Cloudflare secrets are set
         id: secrets
