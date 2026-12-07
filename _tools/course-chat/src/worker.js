@@ -13,15 +13,15 @@ import { chunkPage, coursePages } from "./corpus.js";
 import { Index } from "./retrieve.js";
 import { parseReply, verify } from "./checks.js";
 
-const VERSION = "2026-12-08e";
+const VERSION = "2026-12-08f";
 
 // Ask the model to think less (gpt-oss reasons before answering, which is most of the wait).
 // If this runtime rejects the parameter, drop it once and for all.
-let effortOK = true;
-async function runLLM(env, model, input) {
-  if (effortOK && env.REASONING_EFFORT) {
-    try { return await env.AI.run(model, { ...input, reasoning_effort: env.REASONING_EFFORT }); }
-    catch (e) { console.log("reasoning_effort rejected:", String(e)); effortOK = false; }
+const noEffort = new Set(); // models that rejected the parameter
+async function runLLM(env, model, input, effort = env.REASONING_EFFORT) {
+  if (effort && !noEffort.has(model)) {
+    try { return await env.AI.run(model, { ...input, reasoning_effort: effort }); }
+    catch (e) { console.log("reasoning_effort rejected:", model, String(e)); noEffort.add(model); }
   }
   return env.AI.run(model, input);
 }
@@ -180,7 +180,11 @@ const HINT = /\b(hints?|nudge|tip|stuck|how (do|should|can|would) (i|we|one) (st
 
 const SMALL_TALK = /^\s*(hi|hello|hey|hallo|thanks?|thank you|danke|cheers|ok(ay)?|great|cool)\b[\s!.]*$/i;
 
-export async function answer(env, { messages, page, useRewrite = true }, { debug = false } = {}) {
+export async function answer(env, { messages, page, useRewrite = true, model = null, effort = null }, { debug = false } = {}) {
+  // For speed experiments, a request may pick another answering model from EXPERIMENT_MODELS.
+  const allowed = String(env.EXPERIMENT_MODELS || "").split(",").map(x => x.trim()).filter(Boolean);
+  const answerModel = model && allowed.includes(model) ? model : env.MODEL;
+  const answerEffort = ["low", "medium", "high"].includes(effort) ? effort : env.REASONING_EFFORT;
   const userTurns = messages.filter(m => m.role === "user").map(m => m.content);
   const question = userTurns[userTurns.length - 1];
   if (SMALL_TALK.test(question)) {
@@ -206,7 +210,7 @@ export async function answer(env, { messages, page, useRewrite = true }, { debug
   const kwRw = rw ? index.search(rw.query, { k: 20, page }).map(r => r.chunk) : [];
   const keyword = interleave(kwRw, kwOrig).slice(0, 30);
   const candidates = [...new Set([...named, ...keyword])];
-  const meta = { version: VERSION, rewrite: rw || (rwError ? { error: rwError } : null), timing };
+  const meta = { version: VERSION, model: answerModel, effort: noEffort.has(answerModel) ? "not accepted" : answerEffort, rewrite: rw || (rwError ? { error: rwError } : null), timing };
   const dbg = debug ? { named: named.map(c => c.label), keyword: keyword.slice(0, 10).map(c => c.label) } : null;
   if (!candidates.length) return { ...fallback(env, "no passage matches"), ...meta, debug: dbg };
 
@@ -251,7 +255,7 @@ export async function answer(env, { messages, page, useRewrite = true }, { debug
     : "";
 
   const history = messages.slice(-7, -1).map(m => ({ role: m.role, content: String(m.content).slice(0, 1500) }));
-  const call = () => runLLM(env, env.MODEL, {
+  const call = () => runLLM(env, answerModel, {
     messages: [
       { role: "system", content: systemPrompt(env) },
       ...history,
@@ -259,7 +263,7 @@ export async function answer(env, { messages, page, useRewrite = true }, { debug
     ],
     max_tokens: 3000,
     temperature: 0.2,
-  });
+  }, answerEffort);
   // Now and then the model ignores the reply format; one retry usually fixes that.
   let r = await call(), raw = modelText(r);
   if (!parseReply(raw)) { r = await call(); raw = modelText(r); }
@@ -310,7 +314,7 @@ export default {
     const debug = !!env.ADMIN_TOKEN && req.headers.get("X-Debug-Token") === env.ADMIN_TOKEN;
     let out;
     try {
-      out = await answer(env, { messages, page: String(body.page || ""), useRewrite: body.rewrite !== false }, { debug });
+      out = await answer(env, { messages, page: String(body.page || ""), useRewrite: body.rewrite !== false, model: body.model || null, effort: body.effort || null }, { debug });
     } catch (e) {
       console.error(e);
       return json({ status: "error", message: `The assistant is unavailable right now. You can email the lecturer: ${env.CONTACT}.` }, headers, 503);
