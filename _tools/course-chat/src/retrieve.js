@@ -17,10 +17,12 @@ export class Index {
     this.chunks = chunks;
     this.docs = chunks.map(c => {
       const tf = new Map();
-      for (const t of tokens(`${c.label} ${c.label} ${c.text}`)) tf.set(t, (tf.get(t) || 0) + 1);
+      // The label and the result's name ("regret" in Definition 1.5) count extra.
+      for (const t of tokens(`${c.label} ${c.label} ${c.name} ${c.name} ${c.name} ${c.text}`)) tf.set(t, (tf.get(t) || 0) + 1);
       let len = 0; for (const v of tf.values()) len += v;
       return { tf, len };
     });
+    this.names = chunks.map(c => [...new Set(tokens(c.name || ""))]);
     this.avg = this.docs.reduce((s, d) => s + d.len, 0) / Math.max(1, this.docs.length);
     this.df = new Map();
     for (const d of this.docs) for (const t of d.tf.keys()) this.df.set(t, (this.df.get(t) || 0) + 1);
@@ -38,6 +40,9 @@ export class Index {
         const idf = Math.log(1 + (N - n + 0.5) / (n + 0.5));
         s += idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.len / this.avg));
       }
+      // A result whose whole name is in the question ("What is regret?" and Definition 1.5 (regret)).
+      const nm = this.names[i];
+      if (s > 0 && nm.length && nm.every(t => q.includes(t))) s *= 2;
       if (s > 0) scored.push({ i, score: page && this.chunks[i].page === page ? s * pageBoost : s });
     });
     scored.sort((x, y) => y.score - x.score);

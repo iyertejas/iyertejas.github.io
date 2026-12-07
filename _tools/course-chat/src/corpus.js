@@ -4,6 +4,8 @@
 
 const KINDS = "Definition|Theorem|Lemma|Corollary|Proposition|Remark|Example|Algorithm|Exercise";
 const LABEL_RE = new RegExp(`^\\*\\*((?:${KINDS})\\s+\\d+(?:\\.\\d+)?)`);
+// The name in brackets after a numbered result: "**Definition 1.5 (regret).**" -> "regret".
+const TITLE_RE = new RegExp(`^\\*\\*(?:${KINDS})\\s+\\d+(?:\\.\\d+)?\\s*\\(([^)]*)\\)`);
 const MAX_CHARS = 2200;
 
 // Same ids kramdown's GFM parser gives headings: "## 1. The Lai–Robbins theorem" -> "1-the-lairobbins-theorem".
@@ -55,15 +57,15 @@ export function chunkPage(file, md) {
   const chunks = [];
   let section = "", sectionId = "", cur = null, exercise = null;
 
-  const start = (anchor, label, lead = "") => {
-    cur = { page, pageTitle: title, anchor, label, parts: lead ? [lead] : [] };
+  const start = (anchor, label, lead = "", name = "") => {
+    cur = { page, pageTitle: title, anchor, label, name, parts: lead ? [lead] : [] };
     chunks.push(cur);
   };
   const add = (text) => {
     if (!cur) start(sectionId, section || title);
     if (cur.parts.join("\n\n").length + text.length > MAX_CHARS && cur.parts.length) {
       const prev = cur;
-      start(prev.anchor, prev.label.replace(/ \(continued\)$/, "") + " (continued)");
+      start(prev.anchor, prev.label.replace(/ \(continued\)$/, "") + " (continued)", "", prev.name);
     }
     cur.parts.push(text);
   };
@@ -80,21 +82,22 @@ export function chunkPage(file, md) {
     }
     const id = (p.match(/\{:\s*#([\w-]+)\s*\}/) || [])[1];
     const label = (p.match(LABEL_RE) || [])[1];
+    const name = (p.match(TITLE_RE) || [])[1] || "";
     const text = clean(p);
     if (!text) continue;
 
     if (label && label.startsWith("Exercise")) {
-      exercise = { label, anchor: id || sectionId, statement: text };
-      start(exercise.anchor, label);
+      exercise = { label, name, anchor: id || sectionId, statement: text };
+      start(exercise.anchor, label, "", name);
       cur.parts.push(text);
     } else if (exercise && /^\([a-z]\)/.test(text)) {
       // A part of an exercise, with the exercise's opening sentence for context.
       const part = text.match(/^\(([a-z])\)/)[1];
-      start(exercise.anchor, `${exercise.label}(${part})`, exercise.statement.slice(0, 500));
+      start(exercise.anchor, `${exercise.label}(${part})`, exercise.statement.slice(0, 500), exercise.name);
       cur.parts.push(text);
     } else if (label || id) {
       exercise = null;
-      start(id || sectionId, label || section);
+      start(id || sectionId, label || section, "", name);
       cur.parts.push(text);
     } else {
       add(text);
@@ -109,6 +112,7 @@ export function chunkPage(file, md) {
       pageTitle: c.pageTitle,
       anchor: c.anchor,
       label: c.label,
+      name: c.name,
       text: c.parts.join("\n\n"),
     }));
 }

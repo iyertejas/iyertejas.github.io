@@ -158,3 +158,12 @@ test("markdown around the tags is tolerated, and a quote with rewritten TeX stil
   const passages = [{ sid: "S1", chunk: { text: "The regret of $$\\pi$$ is the shortfall compared with always playing the best arm, $$n\\mu^* - \\mathbb{E}[S_n]$$." } }];
   assert.ok(verify(r, passages).ok);
 });
+
+test("a request for a hint hides the solutions from the model and asks for a hint", async () => {
+  let seen = "";
+  const e = env({ reply: input => { seen = input.messages.at(-1).content; return quoting()(input); } });
+  const r = await ask(e, "How do I start exercise 7.1(b)?", "course-rl-2026-sheet-7.html");
+  assert.equal(r.status, "answer", JSON.stringify(r.debug));
+  assert.ok(!seen.includes("Solution:"));
+  assert.match(seen, /wants a hint/);
+});

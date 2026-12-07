@@ -101,6 +101,9 @@ function fallback(env, reason) {
   };
 }
 
+// "How do I start...", "any hint for...", "I'm stuck on...": the student wants a hint, not the solution.
+const HINT = /\b(hint|stuck|how (do|should|can|would) (i|we|one) (start|begin|approach|get started|tackle)|where (do|should) (i|we) (start|begin)|first step)\b/i;
+
 const SMALL_TALK = /^\s*(hi|hello|hey|hallo|thanks?|thank you|danke|cheers|ok(ay)?|great|cool)\b[\s!.]*$/i;
 
 export async function answer(env, { messages, page }, { debug = false } = {}) {
@@ -126,7 +129,7 @@ export async function answer(env, { messages, page }, { debug = false } = {}) {
   try {
     const rr = await env.AI.run(RERANKER, {
       query: query.slice(0, 1000),
-      contexts: candidates.map(c => ({ text: `${c.label}. ${c.text}`.slice(0, 900) })),
+      contexts: candidates.map(c => ({ text: `${c.label}${c.name ? ` (${c.name})` : ""}. ${c.text}`.slice(0, 900) })),
       top_k: candidates.length,
     });
     // Scores come back in [0, 1]; should raw logits ever come back instead, map them there.
@@ -146,15 +149,26 @@ export async function answer(env, { messages, page }, { debug = false } = {}) {
   const relevant = named.length > 0 || (best != null ? best >= minRel : keyword.length > 0);
   if (!relevant) return { ...fallback(env, "nothing relevant enough"), best, debug: dbg };
 
-  const chosen = [...new Set([...named, ...ranked.map(x => x.chunk)])].slice(0, MAX_PASSAGES);
-  const passages = chosen.map((chunk, i) => ({ sid: `S${i + 1}`, chunk }));
+  // Always include the two numbered results (definitions, theorems, ...) that match the
+  // question best by keywords: the reranker tends to undervalue them, being heavy on TeX.
+  const numbered = keyword.map(r => r.chunk).filter(c => /^(Definition|Theorem|Lemma|Corollary|Proposition|Remark|Example|Algorithm) /.test(c.label)).slice(0, 2);
+  const chosen = [...new Set([...named, ...numbered, ...ranked.map(x => x.chunk)])].slice(0, MAX_PASSAGES);
+  // For a hint, the model doesn't see the released solutions, so it can't hand them over.
+  const wantsHint = HINT.test(question);
+  const passages = chosen.map((chunk, i) => ({
+    sid: `S${i + 1}`,
+    chunk: wantsHint ? { ...chunk, text: chunk.text.replace(/\n\nSolution:[\s\S]*?(?=\n\n(Hint:|\([a-z]\))|$)/g, "") } : chunk,
+  }));
+  const hintNote = wantsHint
+    ? "\n\nThe student wants a hint, not a solution: in one to three sentences, name the idea or the result from the notes to use, without carrying out the argument. Say that the full solution is on the exercise sheet if one is released."
+    : "";
 
   const history = messages.slice(-7, -1).map(m => ({ role: m.role, content: String(m.content).slice(0, 1500) }));
   const r = await env.AI.run(env.MODEL, {
     messages: [
       { role: "system", content: systemPrompt(env) },
       ...history,
-      { role: "user", content: `Passages from the course:\n\n${passagesBlock(passages)}\n\n---\n\nQuestion: ${question}` },
+      { role: "user", content: `Passages from the course:\n\n${passagesBlock(passages)}\n\n---\n\nQuestion: ${question}${hintNote}` },
     ],
     max_tokens: 3000,
     temperature: 0.2,
