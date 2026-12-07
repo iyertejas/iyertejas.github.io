@@ -13,7 +13,7 @@ import { chunkPage, coursePages } from "./corpus.js";
 import { Index } from "./retrieve.js";
 import { parseReply, verify } from "./checks.js";
 
-const VERSION = "2026-12-08c";
+const VERSION = "2026-12-08d";
 const RERANKER = "@cf/baai/bge-reranker-base";
 const CACHE_MS = 10 * 60 * 1000;
 const MAX_PASSAGES = 6;
@@ -227,7 +227,7 @@ export async function answer(env, { messages, page, useRewrite = true }, { debug
     : "";
 
   const history = messages.slice(-7, -1).map(m => ({ role: m.role, content: String(m.content).slice(0, 1500) }));
-  const r = await env.AI.run(env.MODEL, {
+  const call = () => env.AI.run(env.MODEL, {
     messages: [
       { role: "system", content: systemPrompt(env) },
       ...history,
@@ -236,7 +236,9 @@ export async function answer(env, { messages, page, useRewrite = true }, { debug
     max_tokens: 3000,
     temperature: 0.2,
   });
-  const raw = modelText(r);
+  // Now and then the model ignores the reply format; one retry usually fixes that.
+  let r = await call(), raw = modelText(r);
+  if (!parseReply(raw)) { r = await call(); raw = modelText(r); }
   if (!raw) console.log("empty model reply; keys:", Object.keys(r || {}).join(","));
   const checked = verify(parseReply(raw), passages);
   if (dbg) { dbg.raw = raw; dbg.check = checked.ok ? "passed" : checked.reason; }
