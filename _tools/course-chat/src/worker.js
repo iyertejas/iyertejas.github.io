@@ -317,7 +317,7 @@ export default {
       out = await answer(env, { messages, page: String(body.page || ""), useRewrite: body.rewrite !== false, model: body.model || null, effort: body.effort || null }, { debug });
     } catch (e) {
       console.error(e);
-      return json({ status: "error", message: `The assistant is unavailable right now. You can email the lecturer: ${env.CONTACT}.` }, headers, 503);
+      return json({ status: "error", message: `The assistant is unavailable right now. You can email the lecturer: ${env.CONTACT}.`, detail: String(e).slice(0, 300), version: VERSION }, headers, 503);
     }
     // The reason and score are harmless to show, and make problems easy to diagnose.
     console.log(JSON.stringify({ status: out.status, reason: out.reason ?? null, best: out.best ?? null }));
