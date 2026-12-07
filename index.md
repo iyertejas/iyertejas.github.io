@@ -21,7 +21,7 @@ I am a member of the Interacting Random Systems group at WIAS, within the DFG pr
 
 ## News
 
-- **Dec 2026.** The course pages now have an assistant for students' questions. It answers only from the lecture notes and solutions, links to the passage it used, and says so when the notes don't cover a question.
+- **Dec 2026.** The course pages now have an assistant for students' questions. It answers only from the lecture notes and solutions, links to the passage it used, and says so when the notes don't cover a question. [Try it on the course page](course-rl-2026.html).
 - **Winter 2026/27.** New course at TU Berlin: [Advanced Probabilistic Methods Related to Reinforcement Learning](course-rl-2026.html). Notes for Lectures 1–8 are online, with exercise solutions and interactive simulations: [Lecture 1](course-rl-2026-lecture-1.html) has a slot machine to play.
 - **Nov 2026.** [*Permutations in competing growth processes and balls-in-bins*](https://arxiv.org/abs/2510.07104), with Johannes Bäumler, has been accepted in *Random Structures & Algorithms*.
 
