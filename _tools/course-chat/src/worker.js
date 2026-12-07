@@ -13,7 +13,26 @@ import { chunkPage, coursePages } from "./corpus.js";
 import { Index } from "./retrieve.js";
 import { parseReply, verify } from "./checks.js";
 
-const VERSION = "2026-12-08d";
+const VERSION = "2026-12-08e";
+
+// Ask the model to think less (gpt-oss reasons before answering, which is most of the wait).
+// If this runtime rejects the parameter, drop it once and for all.
+let effortOK = true;
+async function runLLM(env, model, input) {
+  if (effortOK && env.REASONING_EFFORT) {
+    try { return await env.AI.run(model, { ...input, reasoning_effort: env.REASONING_EFFORT }); }
+    catch (e) { console.log("reasoning_effort rejected:", String(e)); effortOK = false; }
+  }
+  return env.AI.run(model, input);
+}
+
+// Rewriting costs a model call, so it runs only where it helps: follow-ups, and
+// questions that look German (the keyword search can't match them to English notes).
+const GERMAN = /\b(was|es|sie|wir|man|genau|wie|warum|wieso|weshalb|wann|ist|sind|der|das|und|nicht|ich|bedeutet|beweist|kann|eine|einer|für|über|läuft|zeigt|gilt)\b/gi;
+function needsRewrite(userTurns, question) {
+  return userTurns.length > 1 || /[äöüß]/i.test(question) || (question.match(GERMAN) || []).length >= 2 ||
+    /^\s*(warum|wieso|weshalb|wie|wann|welche[rsn]?)\b/i.test(question);
+}
 const RERANKER = "@cf/baai/bge-reranker-base";
 const CACHE_MS = 10 * 60 * 1000;
 const MAX_PASSAGES = 6;
@@ -102,7 +121,7 @@ export function parseRewrite(raw) {
 
 async function rewrite(env, messages) {
   const convo = messages.slice(-5).map(m => `${m.role === "user" ? "Student" : "Assistant"}: ${String(m.content).slice(0, 600)}`).join("\n\n");
-  const r = await env.AI.run(env.REWRITE_MODEL, {
+  const r = await runLLM(env, env.REWRITE_MODEL, {
     messages: [{ role: "system", content: REWRITE_PROMPT }, { role: "user", content: convo }],
     max_tokens: 800,
     temperature: 0,
@@ -157,7 +176,7 @@ function fallback(env, reason) {
 }
 
 // "How do I start...", "any hint for...", "I'm stuck on...": the student wants a hint, not the solution.
-const HINT = /\b(hint|stuck|how (do|should|can|would) (i|we|one) (start|begin|approach|get started|tackle)|where (do|should) (i|we) (start|begin)|first step)\b/i;
+const HINT = /\b(hints?|nudge|tip|stuck|how (do|should|can|would) (i|we|one) (start|begin|approach|get started|tackle)|where (do|should|to) (i |we )?(start|begin)|(don't|do not) know (how|where) to (start|begin)|first step|tipp|ansatz)\b/i;
 
 const SMALL_TALK = /^\s*(hi|hello|hey|hallo|thanks?|thank you|danke|cheers|ok(ay)?|great|cool)\b[\s!.]*$/i;
 
@@ -168,13 +187,17 @@ export async function answer(env, { messages, page, useRewrite = true }, { debug
     return { status: "smalltalk", message: "Ask me anything about the notes, exercises or solutions of this course." };
   }
 
+  const t0 = Date.now(), timing = {};
+  const lap = k => { timing[k] = Date.now() - t0 - Object.values(timing).reduce((a, b) => a + b, 0); };
   const { index, pages } = await loadCorpus(env);
+  lap("corpus");
   if (!pages.has(page)) page = null;
 
   let rw = null, rwError = null;
-  if (useRewrite && env.REWRITE_MODEL) {
+  if (useRewrite && env.REWRITE_MODEL && needsRewrite(userTurns, question)) {
     try { rw = await rewrite(env, messages); } catch (e) { rwError = String(e); console.log("rewrite failed:", rwError); }
   }
+  lap("rewrite");
 
   // Follow-ups ("why?") need the previous question to retrieve anything.
   const query = userTurns.slice(-2).join("\n");
@@ -183,7 +206,7 @@ export async function answer(env, { messages, page, useRewrite = true }, { debug
   const kwRw = rw ? index.search(rw.query, { k: 20, page }).map(r => r.chunk) : [];
   const keyword = interleave(kwRw, kwOrig).slice(0, 30);
   const candidates = [...new Set([...named, ...keyword])];
-  const meta = { version: VERSION, rewrite: rw || (rwError ? { error: rwError } : null) };
+  const meta = { version: VERSION, rewrite: rw || (rwError ? { error: rwError } : null), timing };
   const dbg = debug ? { named: named.map(c => c.label), keyword: keyword.slice(0, 10).map(c => c.label) } : null;
   if (!candidates.length) return { ...fallback(env, "no passage matches"), ...meta, debug: dbg };
 
@@ -206,6 +229,7 @@ export async function answer(env, { messages, page, useRewrite = true }, { debug
     ranked = candidates.map(chunk => ({ chunk, score: null }));
     if (dbg) dbg.rerankError = String(e);
   }
+  lap("rerank");
   const best = ranked.find(x => x.score != null)?.score ?? null;
   if (dbg) dbg.reranked = ranked.slice(0, 8).map(x => [x.chunk.label, x.score == null ? null : +x.score.toFixed(3)]);
   const minRel = parseFloat(env.MIN_RELEVANCE);
@@ -227,7 +251,7 @@ export async function answer(env, { messages, page, useRewrite = true }, { debug
     : "";
 
   const history = messages.slice(-7, -1).map(m => ({ role: m.role, content: String(m.content).slice(0, 1500) }));
-  const call = () => env.AI.run(env.MODEL, {
+  const call = () => runLLM(env, env.MODEL, {
     messages: [
       { role: "system", content: systemPrompt(env) },
       ...history,
@@ -240,6 +264,7 @@ export async function answer(env, { messages, page, useRewrite = true }, { debug
   let r = await call(), raw = modelText(r);
   if (!parseReply(raw)) { r = await call(); raw = modelText(r); }
   if (!raw) console.log("empty model reply; keys:", Object.keys(r || {}).join(","));
+  lap("answer");
   const checked = verify(parseReply(raw), passages);
   if (dbg) { dbg.raw = raw; dbg.check = checked.ok ? "passed" : checked.reason; }
   if (!checked.ok) return { ...fallback(env, checked.reason), best, attempted: checked.attempted, ...meta, debug: dbg };

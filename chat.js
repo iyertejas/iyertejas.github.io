@@ -153,8 +153,11 @@ form.addEventListener("submit", async e => {
   input.value = "";
   const user = { role:"user", content:q };
   state.messages.push(user); render(user); store.save(state);
-  const wait = el("p", "cchat-wait", "Checking the notes…");
+  const wait = el("p", "cchat-wait", "Searching the notes…");
   log.appendChild(wait); log.scrollTop = log.scrollHeight;
+  // Say what is happening during the wait, roughly in step with the Worker.
+  const stages = [[2500, "Writing an answer…"], [9000, "Checking the answer against the notes…"]];
+  const timers = stages.map(([ms, text]) => setTimeout(() => { wait.textContent = text; }, ms));
 
   let reply;
   try {
@@ -173,6 +176,7 @@ form.addEventListener("submit", async e => {
   } catch {
     reply = { role:"assistant", content:"The assistant could not be reached. Please try again later.", kind:"note" };
   }
+  timers.forEach(clearTimeout);
   wait.remove();
   state.messages.push(reply); store.save(state);
   render(reply);

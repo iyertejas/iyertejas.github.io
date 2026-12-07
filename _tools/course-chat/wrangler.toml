@@ -9,6 +9,8 @@ binding = "AI"
 MODEL = "@cf/openai/gpt-oss-120b"
 # Smaller, faster model that rewrites each question into a search query. Remove to switch rewriting off.
 REWRITE_MODEL = "@cf/openai/gpt-oss-20b"
+# How long the models think before answering: low, medium or high. Low is much faster.
+REASONING_EFFORT = "low"
 REPO = "iyertejas/iyertejas.github.io"
 BRANCH = "main"
 COURSE_INDEX = "course-rl-2026.md"
