@@ -28,6 +28,10 @@ npx wrangler deploy                         # prints the URL, https://course-cha
 
 Then put that URL in `course_chat_url` in the site's `_config.yml` and push. While `course_chat_url` is empty, the panel doesn't appear.
 
+## Automatic deploys
+
+`.github/workflows/deploy-course-chat.yml` runs the tests and deploys the Worker whenever something under `_tools/course-chat` changes on `main`. It uses two repository secrets (GitHub: Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN`, a token made from the "Edit Cloudflare Workers" template, and `CLOUDFLARE_ACCOUNT_ID`, printed by `npx wrangler whoami`. Without them it runs the tests and skips the deploy.
+
 ## The relevance threshold
 
 `MIN_RELEVANCE` is set to 0 (off). In the first tests the reranker did not separate questions the notes answer from those they don't: "What is regret?" scored 0.05 and "How does PPO work?" 0.07. The model's "not in the notes" verdict and the citation check stopped every out-of-scope question tried (PPO, EXP3, linear bandits), and questions sharing no word with the notes never reach a model. To check this again later, run:
