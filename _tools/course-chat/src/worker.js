@@ -41,8 +41,10 @@ function systemPrompt(env) {
 
 Rules:
 - Use only the passages. If they do not contain what is needed, reply with STATUS: not_in_notes. Do not fill gaps from general knowledge, even if you know the answer. The same goes for questions that are not about the course.
+- If the student asks how to start an exercise, or for a hint, give a hint (the idea or the result from the notes to use), not the solution; if the passage has a "Solution:", say the full solution is on the sheet.
 - If the student asks for the solution of an exercise and its passage has no "Solution:" text, do not solve it: give a hint that points to the results in the notes that help.
-- Keep to the notes' notation and terminology, and name results as the notes do (for example "Theorem 8.4"); never mention "passages".
+- When a passage gives a numbered definition or result (for example "Definition 1.5"), answer from it and cite it, rather than from informal descriptions elsewhere.
+- Keep to the notes' notation and terminology (for example "policy", not "algorithm"), and name results as the notes do (for example "Theorem 8.4"); never mention "passages".
 - Be brief: a few sentences, rigorous but no more technical than the notes. If you use a symbol the student did not use, say what it is.
 - Write maths in LaTeX with \\( ... \\) inline and \\[ ... \\] for displays. Do not use dollar signs. Plain text otherwise; **bold** is allowed.
 - For each passage you relied on, give its id and one sentence copied exactly from it, character for character.
@@ -127,9 +129,10 @@ export async function answer(env, { messages, page }, { debug = false } = {}) {
       contexts: candidates.map(c => ({ text: `${c.label}. ${c.text}`.slice(0, 900) })),
       top_k: candidates.length,
     });
-    // The reranker returns raw scores (logits); a sigmoid maps them to [0, 1].
+    // Scores come back in [0, 1]; should raw logits ever come back instead, map them there.
     const raw = (rr.response || rr.result?.response || []);
-    ranked = raw.map(x => ({ chunk: candidates[x.id ?? x.index], score: 1 / (1 + Math.exp(-(x.score ?? x.relevance_score))) }))
+    const to01 = raw.some(x => x.score < 0 || x.score > 1) ? (v => 1 / (1 + Math.exp(-v))) : (v => v);
+    ranked = raw.map(x => ({ chunk: candidates[x.id ?? x.index], score: to01(x.score ?? x.relevance_score) }))
       .filter(x => x.chunk).sort((a, b) => b.score - a.score);
   } catch (e) {
     // Without the reranker, keep the keyword order and leave the decision to the citation check.
