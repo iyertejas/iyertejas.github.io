@@ -42,6 +42,25 @@ export function parseReply(raw) {
   return { status: status.toLowerCase(), sources, answer: answer.trim() };
 }
 
+// Is the quote in the passage? Exact up to spacing and punctuation, or with the maths
+// ignored. A quote shortened with "..." counts if its pieces occur in order.
+export function quoted(quote, text, minQuote = 15) {
+  const pieces = quote.split(/\.\.\.|…|\[\.\.\.\]/).filter(x => squash(x).length);
+  if (pieces.length > 1) {
+    let at = 0;
+    const T = squash(text);
+    for (const piece of pieces) {
+      const q = squash(piece);
+      const i = T.indexOf(q, at);
+      if (i < 0) return false;
+      at = i + q.length;
+    }
+    return squash(pieces.join("")).length >= minQuote;
+  }
+  const q = squash(quote), w = words(quote);
+  return (q.length >= minQuote && squash(text).includes(q)) || (w.length >= 20 && words(text).includes(w));
+}
+
 // Keep only sources that name a supplied passage and quote it word for word.
 // An answer with no surviving source is not shown.
 export function verify(reply, passages, { minQuote = 15 } = {}) {
@@ -54,12 +73,9 @@ export function verify(reply, passages, { minQuote = 15 } = {}) {
     const p = byId.get(String(s && s.id).trim());
     const quote = String((s && s.quote) || "");
     if (!p) continue;
-    const q = squash(quote), w = words(quote);
-    const exact = q.length >= minQuote && squash(p.chunk.text).includes(q);
-    const byWords = w.length >= 20 && words(p.chunk.text).includes(w);
-    if (!exact && !byWords) continue;
+    if (!quoted(quote, p.chunk.text, minQuote)) continue;
     if (!sources.some(x => x.chunk === p.chunk)) sources.push({ chunk: p.chunk, quote: String(s.quote) });
   }
-  if (!sources.length) return { ok: false, reason: "no source quoted correctly" };
+  if (!sources.length) return { ok: false, reason: "no source quoted correctly", attempted: (reply.sources || []).slice(0, 4) };
   return { ok: true, answer: reply.answer.trim(), sources };
 }

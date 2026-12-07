@@ -13,7 +13,7 @@ import { chunkPage, coursePages } from "./corpus.js";
 import { Index } from "./retrieve.js";
 import { parseReply, verify } from "./checks.js";
 
-const VERSION = "2026-12-08b";
+const VERSION = "2026-12-08c";
 const RERANKER = "@cf/baai/bge-reranker-base";
 const CACHE_MS = 10 * 60 * 1000;
 const MAX_PASSAGES = 6;
@@ -71,12 +71,27 @@ ANSWER:`;
 const REWRITE_PROMPT = `You turn a student's latest message, in a course on bandits and reinforcement learning, into a search query for the course notes, which are in English.
 - Resolve references to earlier messages ("it", "why?", "and for Gaussian arms?"), so that the query stands on its own.
 - Translate into English, using the standard terms of the field (regret, policy, arm, sub-Gaussian, Kullback-Leibler divergence, Thompson sampling, ...).
-- Keep it short: the key terms only. Do not answer, and do not add topics the student did not ask about.
+- Keep it short: the key terms only. Do not answer. Do not add terms the student did not use or clearly mean; in particular, don't pad the query with general words such as "bandit", "regret" or "sub-Gaussian".
 Then say what the student wants: explain (understand a concept or result), hint (help starting or getting unstuck on an exercise), solution (a full solution), organisation (dates, rooms, exam, admin) or other.
 
 Reply in exactly this format and nothing else:
 QUERY: the search query
-INTENT: one of explain, hint, solution, organisation, other`;
+INTENT: one of explain, hint, solution, organisation, other
+
+Examples:
+Student: Can you give me a nudge on 7.1(b)?
+QUERY: Exercise 7.1(b)
+INTENT: hint
+
+Student: What is Thompson sampling?
+Assistant: (an answer)
+Student: Why does it explore?
+QUERY: why Thompson sampling explores
+INTENT: explain
+
+Student: Wann ist die Prüfung?
+QUERY: exam date
+INTENT: organisation`;
 
 export function parseRewrite(raw) {
   const s = String(raw || "");
@@ -225,7 +240,7 @@ export async function answer(env, { messages, page, useRewrite = true }, { debug
   if (!raw) console.log("empty model reply; keys:", Object.keys(r || {}).join(","));
   const checked = verify(parseReply(raw), passages);
   if (dbg) { dbg.raw = raw; dbg.check = checked.ok ? "passed" : checked.reason; }
-  if (!checked.ok) return { ...fallback(env, checked.reason), best, ...meta, debug: dbg };
+  if (!checked.ok) return { ...fallback(env, checked.reason), best, attempted: checked.attempted, ...meta, debug: dbg };
 
   return {
     status: "answer",

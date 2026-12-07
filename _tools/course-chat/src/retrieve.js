@@ -61,6 +61,11 @@ export class Index {
         if (part ? base === part : base === label || base.startsWith(label + "(")) hits.push(c);
       }
     }
+    // A bare exercise number with a part: "7.1(b)" or "7.1 b)".
+    for (const m of query.matchAll(/(?<![\w.])(\d+\.\d+)\s*\(?([a-z])\)/gi)) {
+      const label = `Exercise ${m[1]}(${m[2].toLowerCase()})`;
+      for (const c of this.chunks) if (c.label.replace(/ \(continued\)$/, "") === label && !hits.includes(c)) hits.push(c);
+    }
     return hits;
   }
 }

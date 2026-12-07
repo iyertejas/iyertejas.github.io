@@ -195,3 +195,14 @@ test("a failing rewrite model does not stop the answer", async () => {
   assert.equal(r.status, "answer");
   assert.equal(r.rewrite, null);
 });
+
+test("quotes shortened with an ellipsis, and bare exercise numbers", async () => {
+  const { quoted } = await import("../src/checks.js");
+  const text = "Thompson sampling plays each arm with the posterior probability that it is the best arm, so arms that might be best keep being played.";
+  assert.ok(quoted("Thompson sampling plays each arm … so arms that might be best keep being played", text));
+  assert.ok(!quoted("Thompson sampling plays … the arm with the largest mean", text));
+  const files = ["course-rl-2026-sheet-7.md"];
+  const { Index } = await import("../src/retrieve.js");
+  const idx = new Index(files.flatMap(f => chunkPage(f, read(f))));
+  assert.deepEqual(idx.named("Can you give me a nudge on 7.1(b)?").map(c => c.label), ["Exercise 7.1(b)"]);
+});
