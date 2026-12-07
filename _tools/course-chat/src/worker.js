@@ -127,7 +127,10 @@ export async function answer(env, { messages, page }, { debug = false } = {}) {
       contexts: candidates.map(c => ({ text: `${c.label}. ${c.text}`.slice(0, 1800) })),
       top_k: candidates.length,
     });
-    ranked = (rr.response || []).map(x => ({ chunk: candidates[x.id], score: x.score }))
+    // Scores should lie in [0, 1]; if raw logits come back instead, map them there.
+    const raw = (rr.response || rr.result?.response || []);
+    const squashScore = raw.some(x => x.score < 0 || x.score > 1) ? (v => 1 / (1 + Math.exp(-v))) : (v => v);
+    ranked = raw.map(x => ({ chunk: candidates[x.id ?? x.index], score: squashScore(x.score ?? x.relevance_score) }))
       .filter(x => x.chunk).sort((a, b) => b.score - a.score);
   } catch (e) {
     ranked = candidates.map((chunk, i) => ({ chunk, score: null }));

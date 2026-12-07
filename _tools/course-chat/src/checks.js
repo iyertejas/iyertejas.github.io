@@ -7,6 +7,17 @@ export function squash(s) {
   return s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
 }
 
+// The words only, with all maths removed: models often rewrite TeX when quoting
+// ($$\mathbb{E}$$ as \(E\)), so a quote is also accepted if its words match.
+export function words(s) {
+  return squash(s
+    .replace(/\$\$[\s\S]*?\$\$/g, " ")
+    .replace(/\\\([\s\S]*?\\\)/g, " ")
+    .replace(/\\\[[\s\S]*?\\\]/g, " ")
+    .replace(/\$[^$]*\$/g, " ")
+    .replace(/\*\*|__/g, ""));
+}
+
 // The model replies in a plain tagged format rather than JSON, because JSON
 // mangles TeX backslashes (\theta, \nabla, \frac are all JSON escapes):
 //
@@ -16,7 +27,10 @@ export function squash(s) {
 //   ANSWER:
 //   the answer, with maths in \( \) and \[ \]
 export function parseReply(raw) {
-  const s = String(raw || "").replace(/^```\w*\n?|```\s*$/g, "").trim();
+  // Tolerate markdown around the tags ("**STATUS:** answer", "### ANSWER").
+  const s = String(raw || "").replace(/^```\w*\n?|```\s*$/g, "")
+    .replace(/^[ \t#*_]*(STATUS|SOURCES|ANSWER)[ \t*_]*:[ \t*_]*/gim, "$1: ")
+    .trim();
   const status = (s.match(/^\s*STATUS:\s*(\w+)/im) || [])[1];
   if (!status) return null;
   const srcBlock = (s.match(/^\s*SOURCES:\s*\n([\s\S]*?)^\s*ANSWER:/im) || [])[1] || "";
@@ -38,9 +52,12 @@ export function verify(reply, passages, { minQuote = 15 } = {}) {
   const sources = [];
   for (const s of Array.isArray(reply.sources) ? reply.sources : []) {
     const p = byId.get(String(s && s.id).trim());
-    const q = squash(String((s && s.quote) || ""));
-    if (!p || q.length < minQuote) continue;
-    if (!squash(p.chunk.text).includes(q)) continue;
+    const quote = String((s && s.quote) || "");
+    if (!p) continue;
+    const q = squash(quote), w = words(quote);
+    const exact = q.length >= minQuote && squash(p.chunk.text).includes(q);
+    const byWords = w.length >= 20 && words(p.chunk.text).includes(w);
+    if (!exact && !byWords) continue;
     if (!sources.some(x => x.chunk === p.chunk)) sources.push({ chunk: p.chunk, quote: String(s.quote) });
   }
   if (!sources.length) return { ok: false, reason: "no source quoted correctly" };

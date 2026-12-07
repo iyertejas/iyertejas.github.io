@@ -148,3 +148,11 @@ test("HTTP: CORS, small talk, validation", async () => {
   assert.equal(out.status, "answer");
   assert.equal(out.debug, undefined);
 });
+
+test("markdown around the tags is tolerated, and a quote with rewritten TeX still counts", () => {
+  const r = parseReply("**STATUS:** answer\n**SOURCES:**\n- S1 | The regret of \\(\\pi\\) is the shortfall compared with always playing the best arm\n**ANSWER:**\nAnswer the question: regret is the shortfall.");
+  assert.equal(r.status, "answer");
+  assert.match(r.answer, /^Answer the question/);
+  const passages = [{ sid: "S1", chunk: { text: "The regret of $$\\pi$$ is the shortfall compared with always playing the best arm, $$n\\mu^* - \\mathbb{E}[S_n]$$." } }];
+  assert.ok(verify(r, passages).ok);
+});
