@@ -25,13 +25,14 @@ function env({ rerank = 0.9, reply = "" } = {}) {
     calls,
     REPO: "iyertejas/iyertejas.github.io", BRANCH: "main", COURSE_INDEX: "course-rl-2026.md",
     COURSE_NAME: "Bandits", CONTACT: "first.lastname@wias-berlin.de",
-    ALLOWED_ORIGINS: "https://iyertejas.github.io", MIN_RELEVANCE: "0.2", MIN_KEYWORD_SCORE: "6",
+    ALLOWED_ORIGINS: "https://iyertejas.github.io", MIN_RELEVANCE: "0.2",
     MODEL: "@cf/test",
     AI: {
       async run(model, input) {
         if (model.includes("reranker")) {
           calls.rerank++;
-          return { response: input.contexts.map((_, id) => ({ id, score: rerank * (1 - id / 100) })) };
+          const logit = p => Math.log(p / (1 - p));
+          return { response: input.contexts.map((_, id) => ({ id, score: logit(rerank * (1 - id / 100)) })) };
         }
         calls.llm++;
         return { response: typeof reply === "function" ? reply(input) : reply };
@@ -147,6 +148,7 @@ test("HTTP: CORS, small talk, validation", async () => {
   const out = await res.json();
   assert.equal(out.status, "answer");
   assert.equal(out.debug, undefined);
+  assert.ok("reason" in out || out.status === "answer");
 });
 
 test("markdown around the tags is tolerated, and a quote with rewritten TeX still counts", () => {

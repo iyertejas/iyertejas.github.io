@@ -124,22 +124,23 @@ export async function answer(env, { messages, page }, { debug = false } = {}) {
   try {
     const rr = await env.AI.run(RERANKER, {
       query: query.slice(0, 1000),
-      contexts: candidates.map(c => ({ text: `${c.label}. ${c.text}`.slice(0, 1800) })),
+      contexts: candidates.map(c => ({ text: `${c.label}. ${c.text}`.slice(0, 900) })),
       top_k: candidates.length,
     });
-    // Scores should lie in [0, 1]; if raw logits come back instead, map them there.
+    // The reranker returns raw scores (logits); a sigmoid maps them to [0, 1].
     const raw = (rr.response || rr.result?.response || []);
-    const squashScore = raw.some(x => x.score < 0 || x.score > 1) ? (v => 1 / (1 + Math.exp(-v))) : (v => v);
-    ranked = raw.map(x => ({ chunk: candidates[x.id ?? x.index], score: squashScore(x.score ?? x.relevance_score) }))
+    ranked = raw.map(x => ({ chunk: candidates[x.id ?? x.index], score: 1 / (1 + Math.exp(-(x.score ?? x.relevance_score))) }))
       .filter(x => x.chunk).sort((a, b) => b.score - a.score);
   } catch (e) {
-    ranked = candidates.map((chunk, i) => ({ chunk, score: null }));
+    // Without the reranker, keep the keyword order and leave the decision to the citation check.
+    console.log("reranker failed:", String(e));
+    ranked = candidates.map(chunk => ({ chunk, score: null }));
     if (dbg) dbg.rerankError = String(e);
   }
   const best = ranked.find(x => x.score != null)?.score ?? null;
   if (dbg) dbg.reranked = ranked.slice(0, 8).map(x => [x.chunk.label, x.score == null ? null : +x.score.toFixed(3)]);
   const minRel = parseFloat(env.MIN_RELEVANCE);
-  const relevant = named.length > 0 || (best != null ? best >= minRel : keyword[0]?.score >= parseFloat(env.MIN_KEYWORD_SCORE));
+  const relevant = named.length > 0 || (best != null ? best >= minRel : keyword.length > 0);
   if (!relevant) return { ...fallback(env, "nothing relevant enough"), best, debug: dbg };
 
   const chosen = [...new Set([...named, ...ranked.map(x => x.chunk)])].slice(0, MAX_PASSAGES);
@@ -156,6 +157,7 @@ export async function answer(env, { messages, page }, { debug = false } = {}) {
     temperature: 0.2,
   });
   const raw = modelText(r);
+  if (!raw) console.log("empty model reply; keys:", Object.keys(r || {}).join(","));
   const checked = verify(parseReply(raw), passages);
   if (dbg) { dbg.raw = raw; dbg.check = checked.ok ? "passed" : checked.reason; }
   if (!checked.ok) return { ...fallback(env, checked.reason), best, debug: dbg };
@@ -205,7 +207,9 @@ export default {
       console.error(e);
       return json({ status: "error", message: `The assistant is unavailable right now. You can email the lecturer: ${env.CONTACT}.` }, headers, 503);
     }
-    if (!debug) { delete out.debug; delete out.best; delete out.reason; }
+    // The reason and score are harmless to show, and make problems easy to diagnose.
+    console.log(JSON.stringify({ status: out.status, reason: out.reason ?? null, best: out.best ?? null }));
+    if (!debug) delete out.debug;
     return json(out, headers);
   },
 };
