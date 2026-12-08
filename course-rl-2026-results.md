@@ -92,3 +92,20 @@ Every numbered definition, algorithm and result from the lecture notes, in one l
 - [Lemma 8.2](course-rl-2026-lecture-7.html#lemma-8-2). $$\sum_{j<n} \mathbb P(p_{S_{a,j},F_{a,j}}(y) > 1/n) \le 1 + \log n/\mathrm{kl}(x, y) + \sum_j e^{-2j(x - m_a)^2}$$ for $$m_a < x < y < m^*$$.
 - [Lemma 8.3](course-rl-2026-lecture-7.html#lemma-8-3). If $$m^* < 1$$, then $$\sum_j \mathbb E[1/p_{S_{1,j},F_{1,j}}(y) - 1] < \infty$$.
 - [Theorem 8.4](course-rl-2026-lecture-7.html#theorem-8-4) (Thompson sampling attains the Lai–Robbins bound). For Bernoulli arms with $$m^* < 1$$, $$\limsup_n \mathbb E_\nu[N_a(n)]/\log n \le 1/\mathrm{kl}(m_a, m^*)$$.
+
+## Lecture 9: Markov decision processes and the Bellman equation
+
+- [Definition 9.1](course-rl-2026-lecture-9.html#definition-9-1) (Markov decision process). Finite states $$S$$ and actions $$A$$, transition matrices $$P_a$$, reward laws $$\mu_{s,a}$$ with means $$m(s, a)$$, a discount factor $$\gamma \in [0, 1)$$.
+- [Example 9.2](course-rl-2026-lecture-9.html#example-9-2) (the machine). Good or worn; run or repair.
+- [Definition 9.3](course-rl-2026-lecture-9.html#definition-9-3) (history and policy). Kernels $$\pi_t(a, h_t)$$; Markov, stationary $$\pi(a, s)$$, deterministic stationary $$\pi(s)$$.
+- [Definition 9.4](course-rl-2026-lecture-9.html#definition-9-4) (value of a policy). $$V_\pi(s) = \sum_{t \ge 1} \gamma^{t-1}\, \mathbb E_{\pi,s}[X_t]$$.
+- [Remark 9.5](course-rl-2026-lecture-9.html#remark-9-5). In Lectures 9 and 10 the MDP is known: planning, not learning.
+- [Definition 9.6](course-rl-2026-lecture-9.html#definition-9-6) (notation). $$m_\pi(s) = \sum_a \pi(a, s)\, m(s, a)$$ and $$P_\pi(s, s') = \sum_a \pi(a, s)\, P_a(s, s')$$ for stationary $$\pi$$.
+- [Lemma 9.7](course-rl-2026-lecture-9.html#lemma-9-7). Under a stationary policy, $$(S_t)$$ is a Markov chain with transition matrix $$P_\pi$$, and $$\mathbb E_{\pi,s}[X_t] = (P_\pi^{t-1} m_\pi)(s)$$.
+- [Theorem 9.8](course-rl-2026-lecture-9.html#theorem-9-8) (Bellman equation). $$V_\pi = m_\pi + \gamma P_\pi V_\pi$$ for stationary $$\pi$$.
+- [Definition 9.9](course-rl-2026-lecture-9.html#definition-9-9) (Bellman operator). $$T_\pi V = m_\pi + \gamma P_\pi V$$.
+- [Lemma 9.10](course-rl-2026-lecture-9.html#lemma-9-10) (contraction). $$\lVert T_\pi U - T_\pi V \rVert \le \gamma \lVert U - V \rVert$$ in the maximum norm.
+- [Theorem 9.11](course-rl-2026-lecture-9.html#theorem-9-11) (policy evaluation). $$V_\pi$$ is the unique fixed point of $$T_\pi$$; $$\lVert T_\pi^k V_0 - V_\pi \rVert \le \gamma^k \lVert V_0 - V_\pi \rVert$$; $$V_\pi = (I - \gamma P_\pi)^{-1} m_\pi$$.
+- [Lemma 9.12](course-rl-2026-lecture-9.html#lemma-9-12) (likelihood ratio of histories). $$d\mathbb P/d\mathbb P'$$ is a product of reward likelihood ratios and transition ratios; the policy factors cancel.
+- [Definition 9.13](course-rl-2026-lecture-9.html#definition-9-13) (visit counts). $$N_{s,a}(n) = \sum_{t \le n} \mathbf 1\{(S_t, A_t) = (s, a)\}$$.
+- [Lemma 9.14](course-rl-2026-lecture-9.html#lemma-9-14) (divergence decomposition). $$\mathrm{KL}(\mathbb P \,\Vert\, \mathbb P') = \sum_{s,a} \mathbb E[N_{s,a}(n)] \big(\mathrm{KL}(\mu_{s,a} \,\Vert\, \mu'_{s,a}) + \mathrm{KL}(P_a(s, \cdot) \,\Vert\, P'_a(s, \cdot))\big)$$.

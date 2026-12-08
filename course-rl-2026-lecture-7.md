@@ -282,4 +282,4 @@ Ten true-or-false questions on these lectures. Decide, then click to see the rea
 - E. Kaufmann, N. Korda and R. Munos, Thompson sampling: an asymptotically optimal finite-time analysis, *ALT* 2012: the first proof of [Theorem 8.4](#theorem-8-4).
 - T. Lattimore and C. Szepesvári, *Bandit Algorithms*, Cambridge University Press, 2020, freely available [online](https://tor-lattimore.com/downloads/book/book.pdf): Chapter 36 (Thompson sampling).
 
-<nav class="notes-nav" aria-label="Course notes"><a href="course-rl-2026-lecture-6.html">← Lecture 6</a><a href="course-rl-2026-sheet-7.html">Exercise Sheet 7</a><a href="course-rl-2026-results.html">Results so far</a><a href="course-rl-2026.html">Course page</a></nav>
+<nav class="notes-nav" aria-label="Course notes"><a href="course-rl-2026-lecture-6.html">← Lecture 6</a><a href="course-rl-2026-sheet-7.html">Exercise Sheet 7</a><a href="course-rl-2026-lecture-9.html">Lecture 9 →</a><a href="course-rl-2026-results.html">Results so far</a><a href="course-rl-2026.html">Course page</a></nav>
