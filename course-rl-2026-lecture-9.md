@@ -5,6 +5,7 @@ description: "Notes for Lecture 9 of Advanced Probabilistic Methods Related to R
 nav: "teaching"
 body_class: "course notes"
 math: true
+sims: true
 ---
 # Lecture 9: Markov decision processes and the Bellman equation
 
