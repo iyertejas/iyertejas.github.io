@@ -1,0 +1,52 @@
+<div class="quiz" id="check">
+<div class="q" data-answer="false">
+<p class="q-text"><b>1.</b> Whatever the policy, the states \((S_t)\) form a Markov chain.</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>False. In the machine, take the policy that repairs a worn machine, repairs a good machine if it was worn in the previous round, and otherwise runs. A good machine that was just repaired is good again in the next round with probability 1; a good machine that was also good before is worn in the next round with probability \(\frac12\). So the next state depends on more than the current one. <a href="#lemma-9-7">Lemma 9.7</a> uses that \(\pi\) is stationary.</p></div>
+</div>
+<div class="q" data-answer="false">
+<p class="q-text"><b>2.</b> If \(\pi\) is Markov but not stationary, \(V_\pi\) still satisfies \(V_\pi(s) = \sum_a \pi_1(a, s)\big(m(s, a) + \gamma \sum_{s'} P_a(s, s')\, V_\pi(s')\big)\).</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>False. After the first round the learner runs \((\pi_2, \pi_3, \dots)\), not \(\pi\), so the future is worth the value of that policy. With one state, an action \(a\) paying 1 and an action \(b\) paying 0, the policy that plays \(a\) in round 1 and \(b\) afterwards has \(V_\pi = 1\), but the right-hand side is \(1 + \gamma\).</p></div>
+</div>
+<div class="q" data-answer="true">
+<p class="q-text"><b>3.</b> In the machine, the policy that never repairs has value \(\frac{1}{4(1 - \gamma)}\) from a worn machine.</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>True. A worn machine that is run stays worn and pays \(\frac14\) in every round, so \(V_\pi(\text{worn}) = \sum_{t \ge 1} \gamma^{t-1} \cdot \frac14\). For \(\gamma = \frac12\) this is \(\frac12\), as in <a href="course-rl-2026-sheet-9.html#exercise-9-3">Exercise 9.3</a>.</p></div>
+</div>
+<div class="q" data-answer="true">
+<p class="q-text"><b>4.</b> For a stationary policy, \(V_\pi = \sum_{k \ge 0} \gamma^k P_\pi^k m_\pi\).</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>True. This is <a href="#definition-9-4">Definition 9.4</a> with \(\mathbb E_{\pi,s}[X_t] = (P_\pi^{t-1} m_\pi)(s)\) from <a href="#lemma-9-7">Lemma 9.7</a>. It is also the series \((I - \gamma P_\pi)^{-1} = \sum_{k \ge 0} \gamma^k P_\pi^k\) applied to \(m_\pi\), matching <a href="#theorem-9-11">Theorem 9.11</a>(iii).</p></div>
+</div>
+<div class="q" data-answer="false">
+<p class="q-text"><b>5.</b> If the Markov chain with transition matrix \(P_\pi\) has two closed classes, the Bellman equation \(V = m_\pi + \gamma P_\pi V\) has more than one solution.</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>False. By <a href="#theorem-9-11">Theorem 9.11</a>(i), the solution is unique for every stationary policy, because \(\gamma &lt; 1\) makes \(T_\pi\) a contraction. Several closed classes give several stationary distributions, but that is a different equation, \(\nu P_\pi = \nu\), with no discount.</p></div>
+</div>
+<div class="q" data-answer="true">
+<p class="q-text"><b>6.</b> With \(\gamma = 1\), the matrix \(I - P_\pi\) is never invertible.</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>True. The rows of \(P_\pi\) sum to 1, so \(P_\pi \mathbf 1 = \mathbf 1\) for the vector \(\mathbf 1\) of ones, and \((I - P_\pi)\mathbf 1 = 0\). This is why <a href="#theorem-9-11">Theorem 9.11</a>(iii) needs \(\gamma &lt; 1\).</p></div>
+</div>
+<div class="q" data-answer="false">
+<p class="q-text"><b>7.</b> <a href="#lemma-9-10">Lemma 9.10</a> also holds with the Euclidean norm in place of \(\lVert \cdot \rVert\), for any \(\gamma \in (0, 1)\).</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>False. Suppose every action leads to the state \(s_1\) with probability 1, so \(P_\pi V\) is the constant vector with entries \(V(s_1)\). For \(U = \mathbf 1\{\cdot = s_1\}\) and \(V = 0\), the Euclidean norm of \(T_\pi U - T_\pi V\) is \(\gamma\sqrt{\lvert S \rvert}\), while that of \(U - V\) is 1. The maximum norm works because each entry of \(P_\pi W\) is an average of entries of \(W\).</p></div>
+</div>
+<div class="q" data-answer="false">
+<p class="q-text"><b>8.</b> For every policy \(\pi\), \(V_\pi\) depends on the reward laws only through their means \(m(s, a)\).</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>False. A policy may react to the rewards it sees. With one state, let \(b\) pay 0, and play \(a\) in round 1, then \(a\) forever if the first reward was \(\frac12\) and \(b\) forever otherwise. If \(\mu_a = \delta_{1/2}\), the value is \(\frac{1}{2(1 - \gamma)}\); if \(\mu_a = \mathrm{Ber}(\frac12)\), with the same mean, it is \(\frac12\). For stationary policies only the means matter, by <a href="#lemma-9-7">Lemma 9.7</a>.</p></div>
+</div>
+<div class="q" data-answer="false">
+<p class="q-text"><b>9.</b> The likelihood ratio in <a href="#lemma-9-12">Lemma 9.12</a> involves the probabilities \(\pi_u(a_u, h_u)\) with which the policy plays its actions.</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>False. The policy factors are the same under \(\mathbb P\) and \(\mathbb P'\), so they cancel; only rewards and transitions carry information about which MDP we are in. The policy still matters for the divergence, through the visit counts in <a href="#lemma-9-14">Lemma 9.14</a>.</p></div>
+</div>
+<div class="q" data-answer="true">
+<p class="q-text"><b>10.</b> If the two MDPs differ only in the reward law and transitions of one pair \((s', a)\), and \(\pi\) plays \(a\) in \(s'\) with probability 0, then \(\mathbb P = \mathbb P'\).</p>
+<div class="q-opts"><button type="button" data-v="true">True</button><button type="button" data-v="false">False</button></div>
+<div class="q-why" hidden><p>True. Up to the first visit to \((s', a)\), the two laws of the history agree, so that visit has probability 0 under both, and the laws agree everywhere. Under the assumptions of <a href="#lemma-9-12">Lemma 9.12</a>, <a href="#lemma-9-14">Lemma 9.14</a> gives \(\mathrm{KL}(\mathbb P \,\Vert\, \mathbb P') = 0\) directly. As with an arm that is never played, a pair that is never tried teaches nothing.</p></div>
+</div>
+</div>

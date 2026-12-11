@@ -191,7 +191,7 @@ $$
 \frac{d\mathbb P}{d\mathbb P'}(h_{n+1}) = \prod_{u=1}^n \frac{d\mu_{s_u, a_u}}{d\mu'_{s_u, a_u}}(x_u)\, \frac{P_{a_u}(s_u, s_{u+1})}{P'_{a_u}(s_u, s_{u+1})}.
 $$
 
-*Proof.* Similar to [Lemma 3.5](course-rl-2026-lecture-3.html#lemma-3-5), with the law of the history of an MDP in place of that of a bandit; an exercise. $$\square$$
+*Proof.* Similar to [Lemma 3.5](course-rl-2026-lecture-3.html#lemma-3-5), with the law of the history of an MDP in place of that of a bandit; [Exercise 9.1](course-rl-2026-sheet-9.html#exercise-9-1). $$\square$$
 
 As for bandits, the policy factors cancel: only rewards and transitions carry information about which MDP we are in.
 
@@ -211,15 +211,21 @@ $$
 
 where $$\mathrm{KL}\big(P_a(s', \cdot) \,\Vert\, P'_a(s', \cdot)\big) = \sum_{s''} P_a(s', s'') \log \dfrac{P_a(s', s'')}{P'_a(s', s'')}$$.
 
-*Proof.* Immediate from [Lemma 9.12](#lemma-9-12), as [Lemma 3.6](course-rl-2026-lecture-3.html#lemma-3-6) follows from [Lemma 3.5](course-rl-2026-lecture-3.html#lemma-3-5); an exercise. $$\square$$
+*Proof.* Immediate from [Lemma 9.12](#lemma-9-12), as [Lemma 3.6](course-rl-2026-lecture-3.html#lemma-3-6) follows from [Lemma 3.5](course-rl-2026-lecture-3.html#lemma-3-5); [Exercise 9.2](course-rl-2026-sheet-9.html#exercise-9-2). $$\square$$
 
 ## 5. Next lecture
 
 Lecture 10 looks for the best policy: is there a policy that is best from every state at once?
+
+## Check yourself
+
+Ten true-or-false questions on this lecture. Decide, then click to see the reasoning; nothing is recorded.
+
+{% include quiz-lecture-9.html %}
 
 ## Reading
 
 - M. L. Puterman, *Markov Decision Processes: Discrete Stochastic Dynamic Programming*, Wiley, 1994: Chapter 6, for discounted MDPs and policy evaluation.
 - L. Döring et al., *The Mathematics of Reinforcement Learning*: the main text for Part II.
 
-<nav class="notes-nav" aria-label="Course notes"><a href="course-rl-2026-lecture-7.html">← Lectures 7–8</a><a href="course-rl-2026-results.html">Results so far</a><a href="course-rl-2026.html">Course page</a></nav>
+<nav class="notes-nav" aria-label="Course notes"><a href="course-rl-2026-lecture-7.html">← Lectures 7–8</a><a href="course-rl-2026-sheet-9.html">Exercise Sheet 9</a><a href="course-rl-2026-results.html">Results so far</a><a href="course-rl-2026.html">Course page</a></nav>
