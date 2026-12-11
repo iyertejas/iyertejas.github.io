@@ -58,7 +58,15 @@ $$
 \mathbb E[L_u \mid H_u, A_u] = \mathrm{KL}(\mu_{S_u, A_u} \,\Vert\, \mu'_{S_u, A_u}) + \mathrm{KL}\big(P_{A_u}(S_u, \cdot) \,\Vert\, P'_{A_u}(S_u, \cdot)\big) = \sum_{(s', a)} \mathbf 1\{(S_u, A_u) = (s', a)\}\, k_{s', a},
 $$
 
-where $$k_{s',a} = \mathrm{KL}(\mu_{s',a} \,\Vert\, \mu'_{s',a}) + \mathrm{KL}(P_a(s', \cdot) \,\Vert\, P'_a(s', \cdot))$$. Each of the two logarithms in $$L_u$$ has conditional expectation of its negative part at most $$1/e$$, as after [Definition 3.1](course-rl-2026-lecture-3.html#definition-3-1), so all these expectations are well defined in $$(-\infty, \infty]$$. Taking expectations and summing over $$u$$,
+where $$k_{s',a} = \mathrm{KL}(\mu_{s',a} \,\Vert\, \mu'_{s',a}) + \mathrm{KL}(P_a(s', \cdot) \,\Vert\, P'_a(s', \cdot))$$.
+
+These expectations are well defined. Write $$y^- = \max(-y, 0)$$ for the negative part of $$y \in \mathbb R$$. Then $$L_u^-$$ is at most the sum of the negative parts of the two logarithms. If $$(S_u, A_u) = (s', a)$$, then given $$H_u$$ and $$A_u$$, the reward $$X_u$$ has law $$\mu_{s',a}$$, so
+
+$$
+\mathbb E\Big[\Big(\log \frac{d\mu_{s', a}}{d\mu'_{s', a}}(X_u)\Big)^- \,\Big|\, H_u, A_u\Big] = \int \Big(\frac{d\mu_{s', a}}{d\mu'_{s', a}}(x) \log \frac{d\mu_{s', a}}{d\mu'_{s', a}}(x)\Big)^- \mu'_{s', a}(dx) \le \frac1e,
+$$
+
+since $$y \log y \ge -1/e$$ for $$y \ge 0$$. The same holds for the second logarithm, with the sum over $$s''$$ against $$P'_a(s', \cdot)$$ in place of the integral. So $$\mathbb E[L_u^-] \le 2/e$$: each $$\mathbb E[L_u]$$ lies in $$(-\infty, \infty]$$, it is the expectation of $$\mathbb E[L_u \mid H_u, A_u]$$, and the expectation of $$L_1 + \dots + L_n$$ is the sum of the expectations. Taking expectations and summing over $$u$$,
 
 $$
 \mathrm{KL}(\mathbb P \,\Vert\, \mathbb P') = \sum_{(s', a)} k_{s', a}\, \mathbb E\Big[\sum_{u=1}^n \mathbf 1\{(S_u, A_u) = (s', a)\}\Big] = \sum_{(s', a)} \mathbb E[N_{s', a}(n)]\, k_{s', a}. \qquad \square
