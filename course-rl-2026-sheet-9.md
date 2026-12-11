@@ -19,19 +19,22 @@ Notation as in the [Lecture 9 notes](course-rl-2026-lecture-9.html): $$\mathbb P
 <details class="solution" markdown="1">
 <summary>Solution</summary>
 
-Write $$g_{s',a} = d\mu_{s',a}/d\mu'_{s',a}$$, and let $$L(h_{n+1})$$ be the product in [Lemma 9.12](course-rl-2026-lecture-9.html#lemma-9-12) when $$P'_{a_u}(s_u, s_{u+1}) > 0$$ for all $$u \le n$$, and $$0$$ otherwise. Let $$C$$ be a measurable set of histories of length $$n + 1$$. By the law of the history, $$\mathbb P(H_{n+1} \in C)$$ is a sum over $$s_1, a_1, \dots, a_n, s_{n+1}$$ of iterated integrals, with $$x_n$$ innermost:
+Let $$C$$ be a measurable set of histories of length $$n + 1$$. By the law of the history, $$\mathbb P(H_{n+1} \in C)$$ is a sum over $$s_1, a_1, \dots, a_n, s_{n+1}$$ of iterated integrals, with $$x_n$$ innermost:
 
 $$
 \mathbb P(H_{n+1} \in C) = \sum \int \!\cdots\! \int \mathbf 1_C(h_{n+1})\, \mathbf 1\{s_1 = s\} \prod_{u=1}^n \pi_u(a_u, h_u)\, \mu_{s_u, a_u}(dx_u)\, P_{a_u}(s_u, s_{u+1}).
 $$
 
-A term with $$P_{a_u}(s_u, s_{u+1}) = 0$$ for some $$u$$ is $$0$$. In every other term, $$P'_{a_u}(s_u, s_{u+1}) > 0$$ for all $$u$$, by the assumption on the transitions, so we may write $$P_{a_u}(s_u, s_{u+1})$$ as the ratio $$P_{a_u}(s_u, s_{u+1})/P'_{a_u}(s_u, s_{u+1})$$ times $$P'_{a_u}(s_u, s_{u+1})$$. Substituting also $$\mu_{s_u,a_u}(dx_u) = g_{s_u,a_u}(x_u)\, \mu'_{s_u,a_u}(dx_u)$$ gives
+A term with $$P_{a_u}(s_u, s_{u+1}) = 0$$ for some $$u$$ is $$0$$. In every other term, $$P'_{a_u}(s_u, s_{u+1}) > 0$$ for all $$u$$, by the assumption on the transitions, so we may write $$P_{a_u}(s_u, s_{u+1})$$ as the ratio $$P_{a_u}(s_u, s_{u+1})/P'_{a_u}(s_u, s_{u+1})$$ times $$P'_{a_u}(s_u, s_{u+1})$$. Substituting also $$\mu_{s_u,a_u}(dx_u) = \frac{d\mu_{s_u,a_u}}{d\mu'_{s_u,a_u}}(x_u)\, \mu'_{s_u,a_u}(dx_u)$$, the sum, now over the terms with $$P'_{a_u}(s_u, s_{u+1}) > 0$$ for all $$u$$, becomes
 
 $$
-\mathbb P(H_{n+1} \in C) = \sum \int \!\cdots\! \int \mathbf 1_C(h_{n+1})\, L(h_{n+1})\, \mathbf 1\{s_1 = s\} \prod_{u=1}^n \pi_u(a_u, h_u)\, \mu'_{s_u, a_u}(dx_u)\, P'_{a_u}(s_u, s_{u+1}) = \mathbb E'\big[\mathbf 1_C(H_{n+1})\, L(H_{n+1})\big],
+\begin{aligned}
+\mathbb P(H_{n+1} \in C) &= \sum \int \!\cdots\! \int \mathbf 1_C(h_{n+1})\, \mathbf 1\{s_1 = s\} \prod_{u=1}^n \pi_u(a_u, h_u)\, \frac{d\mu_{s_u, a_u}}{d\mu'_{s_u, a_u}}(x_u)\, \frac{P_{a_u}(s_u, s_{u+1})}{P'_{a_u}(s_u, s_{u+1})}\, \mu'_{s_u, a_u}(dx_u)\, P'_{a_u}(s_u, s_{u+1}) \\
+&= \mathbb E'\Big[\mathbf 1_C(H_{n+1}) \prod_{u=1}^n \frac{d\mu_{S_u, A_u}}{d\mu'_{S_u, A_u}}(X_u)\, \frac{P_{A_u}(S_u, S_{u+1})}{P'_{A_u}(S_u, S_{u+1})}\Big],
+\end{aligned}
 $$
 
-where $$\mathbb E'$$ is the expectation under $$\mathbb P'$$. The policy factors are the same on both sides. Since this holds for every $$C$$, $$\mathbb P \ll \mathbb P'$$ with density $$L$$.
+where $$\mathbb E'$$ is the expectation under $$\mathbb P'$$, and the product is well defined since $$\mathbb P'$$-almost surely $$P'_{A_u}(S_u, S_{u+1}) > 0$$ for all $$u$$. The policy factors are the same on both sides. Since this holds for every $$C$$, $$\mathbb P \ll \mathbb P'$$, with density the product in [Lemma 9.12](course-rl-2026-lecture-9.html#lemma-9-12).
 
 The assumption on the transitions is used to divide by $$P'_{a_u}(s_u, s_{u+1})$$. Without it, $$\mathbb P$$ could give positive probability to a transition that never happens under $$\mathbb P'$$, and then $$\mathbb P$$ is not absolutely continuous with respect to $$\mathbb P'$$.
 
