@@ -164,7 +164,7 @@ footer{margin:64px 0 40px;color:var(--soft);font-size:15px;border-top:1px solid 
 <button id="rvtoggle" hidden style="min-height:36px;font-size:14px;padding:0 12px">Review</button>
 <span id="rvcount" class="ptxt rv"></span>
 <button id="resbtn" style="min-height:36px;font-size:14px;padding:0 12px">Results</button>
-<button id="fbjump" style="min-height:36px;font-size:14px;padding:0 12px">Feedback</button>
+<button id="fbjump" hidden style="min-height:36px;font-size:14px;padding:0 12px">Feedback</button>
 <button id="openall" style="min-height:36px;font-size:14px;padding:0 12px">All parts</button>
 </div></div>
 
@@ -678,7 +678,7 @@ and letting \(k \to \infty\) gives \(V_\pi(s) \le V(s)\). □ This proves Lemma 
 </div></section>
 
 </main>
-<details class="fbk" id="feedback">
+<details class="fbk" id="feedback" hidden>
 <summary>Feedback on this page · 1 minute, anonymous</summary>
 <p style="margin-top:4px">This is the first lecture of the course given as a page instead of in the room, so feedback on it is especially useful. Everything is optional. These are the questions of the course feedback form, so your answers go to the same place. Along with them, the page sends which steps you marked as unclear and roughly how long each part took you. It sends nothing else, and no name.</p>
 <fieldset><legend>Compared with the usual lecture format, self-study lectures like this one are</legend><div class="ch">
@@ -935,8 +935,9 @@ steps.forEach(sec=>{
  const anchor=sec._cont;(anchor?anchor.parentNode:(sec.querySelector('.col:last-of-type')||sec)).insertBefore(d,anchor||null);
 });
 const stamp=()=>{const now=Date.now();steps.forEach(sec=>{if(!sec.classList.contains('locked')&&!fb.opened[sec.id])fb.opened[sec.id]=now;if(stepDone(sec)&&!fb.doneAt[sec.id])fb.doneAt[sec.id]=now});fsave()};
-const _upd=update;update=function(){_upd();stamp();if(stepDone($('st-5a'))&&!fb.sent&&!fb.autoOpened){fb.autoOpened=true;fsave();$('feedback').open=true}};
-stamp();
+const fbShow=()=>{const fin=stepDone($('st-5a'));$('feedback').hidden=!fin;$('fbjump').hidden=!fin;return fin};
+const _upd=update;update=function(){_upd();stamp();if(fbShow()&&!fb.sent&&!fb.autoOpened){fb.autoOpened=true;fsave();$('feedback').open=true}};
+stamp();fbShow();
 const minutesByPart=()=>{const parts={};steps.forEach(sec=>{const o=fb.opened[sec.id],c=fb.doneAt[sec.id];if(!o||!c||!(+sec.dataset.min>0))return;let h=sec.previousElementSibling;while(h&&!(h.tagName==='H2'))h=h.previousElementSibling;const p=h?h.textContent.split('.')[0].trim():'?';parts[p]=(parts[p]||0)+Math.min(30,Math.max(0,(c-o)/60000))});return Object.entries(parts).map(([p,m])=>(isNaN(+p)?p:'Part '+p)+': '+Math.round(m)+' min').join('; ')};
 $('fbjump').onclick=()=>{const f=$('feedback');f.open=true;f.scrollIntoView({block:'start'})};
 $('f-send').onclick=async()=>{
