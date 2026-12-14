@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture 10: Dynamic programming</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a calm, exact lecture you work through step by step, without pen and paper
+   IDEA short steps, each ending in a question; the next step opens once it is answered
+   COLOUR white ground, ink #10131a, prussian #0b4f8a for results and policies, carmine #c1121f for V* and questions
+   TYPE Literata; JetBrains Mono for code */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e6e8ec);--soft:light-dark(#5a6070,#9aa1ad);--rule:light-dark(#dfe2e8,#2a303a);--panel:light-dark(#f4f6f9,#161b23);--pru:light-dark(#0b4f8a,#6fa8dc);--car:light-dark(#c1121f,#ff6b74);--pruw:light-dark(#e6eef7,#14263a);--carw:light-dark(#fbe9ea,#3a1a1d);--okc:light-dark(#1d6b2f,#7fd393);--okw:light-dark(#e7f4ea,#15291b)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Literata,Georgia,serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding:clamp(24px,4vw,48px) 0 8px}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:700;text-wrap:balance}
+h2{font-size:28px;line-height:1.15;margin:48px 0 4px;letter-spacing:-.01em}
+h3{font-size:20px;margin:0 0 8px;line-height:1.3}
+.meta{color:var(--soft);margin:0 0 14px;font-size:15px}
+.lead{max-width:72ch;margin:0 0 10px}
+.col{max-width:76ch}
+.prog{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding:10px 0}
+.prog .in{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.track{flex:1 1 120px;height:8px;background:var(--panel);border-radius:4px;overflow:hidden;border:1px solid var(--rule)}
+.fill{height:100%;width:0;background:var(--pru);transition:width .3s}
+.ptxt{font-size:15px;color:var(--soft);white-space:nowrap}
+.part{color:var(--soft);font-size:15px;margin:0}
+.step{border-top:1px solid var(--rule);padding:22px 0 8px}
+.step.locked{display:none}
+.shd{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.mins{color:var(--soft);font-size:14px;white-space:nowrap}
+.res{border-left:3px solid var(--pru);padding:2px 0 2px 16px;margin:16px 0}
+.res b:first-child{color:var(--pru)}
+.qbox{background:var(--carw);border-radius:10px;padding:14px 16px;margin:18px 0}
+.qbox>.qt{margin:0 0 10px}
+.qbox>.qt>b:first-child{color:var(--car)}
+.opts{display:grid;gap:8px}
+.opts button{display:block;width:100%;text-align:left;min-height:48px;padding:10px 14px;line-height:1.45;background:var(--bg)}
+.opts button.right{border-color:var(--okc);background:var(--okw)}
+.opts button.wrong{border-color:var(--car);opacity:.75}
+.fb,.ex{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--bg);font-size:16px}
+.fb{border:1px solid var(--car)}
+.ex{border:1px solid var(--okc)}
+.ex>b:first-child{color:var(--okc)}
+.fb>b:first-child{color:var(--car)}
+[hidden]{display:none!important}
+button,select{font:inherit;font-size:16px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button:hover{border-color:var(--car)}
+button:disabled{cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--car);outline-offset:2px}
+.cont{margin:14px 0 6px}
+input[type=text]{font:inherit;font-size:16px;width:7em;min-height:44px;padding:0 10px;border:1px solid var(--soft);border-radius:6px;background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--car);min-height:32px}
+label{font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ok{color:var(--okc);font-weight:600}
+.no{color:var(--car);font-weight:600}
+.gl{display:grid;grid-template-columns:max-content max-content;gap:8px 12px;align-items:center;margin:6px 0}
+details{border:1px solid var(--rule);border-radius:8px;padding:0 14px;margin:12px 0;background:var(--bg)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+details[open]{padding-bottom:12px}
+.plate{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;margin:12px 0}
+.fig{position:relative;min-height:500px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:Literata,Georgia,serif}
+.cap{font-size:15px;color:var(--soft);margin:8px 0 0}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:16px}
+.gam{font-size:22px;font-weight:600;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--soft)}
+th:first-child,td:first-child{text-align:left}
+td.hi{color:var(--car);font-weight:700}
+.scroll{overflow-x:auto}
+.tscroll{max-height:230px;overflow:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--soft);margin-top:8px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.bar{height:26px;background:var(--pru);border-radius:3px}
+.bar.v{background:var(--car)}
+.bars{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:8px 12px;align-items:center;margin-top:12px;font-size:15px}
+.mach{max-width:560px;margin:8px 0;width:100%}
+.tool{margin:18px 0}
+ol.ex2>li{margin-bottom:12px}
+pre,textarea,code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+pre.lst{font-size:14px;line-height:1.55;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;overflow-x:auto;margin:10px 0}
+pre.lst .ln{color:var(--soft);user-select:none;display:inline-block;width:2.2em}
+textarea{width:100%;min-height:360px;font-size:14px;line-height:1.5;padding:12px;border:1px solid var(--soft);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical;tab-size:4;white-space:pre;overflow-x:auto}
+pre.out{font-size:13.5px;line-height:1.5;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;overflow:auto;max-height:340px;margin:10px 0;white-space:pre}
+.opt{border:2px dashed var(--rule);border-radius:12px;padding:6px 18px 12px;margin-top:40px}
+.fbk{border:1px solid var(--rule);border-radius:12px;padding:0 18px;margin:40px 0 0;background:var(--panel)}
+.fbk>summary{font-size:19px}
+.fbk fieldset{border:0;padding:0;margin:16px 0}
+.fbk legend{font-weight:600;margin-bottom:6px;padding:0}
+.fbk .ch{display:flex;flex-wrap:wrap;gap:8px}
+.fbk .ch label{display:flex;align-items:center;gap:8px;border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:8px 12px;min-height:44px;font-size:16px;cursor:pointer}
+.fbk .ch input{accent-color:var(--car);width:18px;height:18px;margin:0}
+.fbk textarea{min-height:110px;font-family:inherit;font-size:16px;white-space:pre-wrap}
+.clear{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0;font-size:15px;color:var(--soft)}
+.clear button{min-height:36px;font-size:14px;padding:0 12px}
+.clear button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rvbtn{min-height:32px!important;font-size:13px!important;padding:0 10px!important;border-style:dashed!important;margin:8px 0 0}
+.rvbox{border:1px dashed var(--pru);border-radius:8px;padding:10px 12px;margin:8px 0;background:var(--pruw);font-size:15px}
+.rvbox textarea{min-height:90px;font-family:inherit;font-size:15px;white-space:pre-wrap}
+.rvq{border-left:3px solid var(--pru);padding:2px 0 2px 10px;color:var(--soft);font-style:italic;margin:0 0 6px}
+.rvitem{border-left:3px solid var(--pru);background:var(--pruw);border-radius:0 8px 8px 0;padding:8px 12px;margin:8px 0;font-size:15px;white-space:pre-wrap}
+.rvitem .rvmeta{color:var(--soft);font-size:13px;display:flex;justify-content:space-between;gap:8px;white-space:normal}
+.rvitem .rvmeta button{min-height:28px;font-size:12px;padding:0 8px}
+body:not(.review) .rv{display:none!important}
+.map{border:1px solid var(--rule);border-radius:12px;padding:12px 16px;margin:14px 0 4px;max-width:76ch;background:var(--panel)}
+.map .mapq{margin:0 0 6px}
+.map ol{margin:0;padding-left:1.3em}
+.map li{margin:6px 0;padding:4px 8px;border-radius:8px}
+.map li.here{background:var(--pruw);outline:2px solid var(--pru)}
+.tag{display:inline-block;font-size:12px;line-height:1.2;padding:2px 7px;border-radius:999px;background:var(--pru);color:var(--bg);margin-right:6px;vertical-align:1px;font-weight:600}
+.tag.old{background:var(--soft)}
+.res.old{border-left-color:var(--soft);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 12px}
+.res.old b:first-child{color:var(--soft)}
+button.ref{all:unset;cursor:pointer;color:var(--pru);border-bottom:1px dotted var(--pru)}
+button.ref:focus-visible{outline:3px solid var(--car);outline-offset:2px}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(760px,100%);max-height:62vh;overflow:auto;background:var(--bg);border:1px solid var(--ink);border-bottom:0;border-radius:12px 12px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);z-index:30;padding:10px 18px 18px}
+.sheet .shead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-10px;background:var(--bg);padding:6px 0}
+.sheet .shead button{min-height:36px;font-size:14px;padding:0 12px}
+.sheet .item{border-left:3px solid var(--pru);padding:4px 0 4px 12px;margin:10px 0}
+.sheet .item.old{border-left-color:var(--soft)}
+#refstore{position:absolute;left:-9999px;top:0;width:700px;visibility:hidden}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.opts button mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+.where{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--ink);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0 6px}
+.took{background:var(--pruw);border-left:4px solid var(--pru);border-radius:0 10px 10px 0;padding:10px 14px;margin:18px 0 6px}
+.took>b:first-child{color:var(--pru)}
+footer{margin:64px 0 40px;color:var(--soft);font-size:15px;border-top:1px solid var(--rule);padding-top:16px}
+@media(max-width:900px){.plate{grid-template-columns:minmax(0,1fr)}.fig{min-height:380px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}.fig{min-height:330px}h2{font-size:24px}.shd{flex-direction:column;gap:0}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;transition:none!important}}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]},svg:{fontCache:'global'}};</script>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Lecture 10: Dynamic programming</h1>
+<p class="meta"><a href="https://iyertejas.github.io/course-rl-2026.html" style="color:inherit">Advanced Probabilistic Methods Related to Reinforcement Learning</a> · TU Berlin · WiSe 2026/27 · self-study lecture for 15 December 2026, about 90 minutes</p>
+<p class="lead">This page replaces this week's lecture. Each of its five parts opens once you have answered the questions in the one before. Keep pen and paper for copying down results; the questions need none. Tap a reference, such as Theorem 9.11, to see its statement.</p>
+<p class="lead"><b>Goal.</b> Lecture 9 computed the value of a given policy. This lecture finds the best policy when the MDP is known: there is an optimal policy that is deterministic and stationary, and an algorithm called <i>value iteration</i> finds its value \(V^*\) by repeatedly improving a guess (Theorem 10.6).</p>
+<div class="map" id="map" aria-label="Plan of the lecture">
+<ol>
+<li data-part="1"><span class="tag old">Lecture 9</span> For a stationary policy \(\pi\), the value \(V_\pi\) is the unique fixed point of \(T_\pi\), which averages the actions with the weights of \(\pi\) (Theorem 9.11).</li>
+<li data-part="2"><span class="tag">new · Part 2</span> Replace the average by a maximum: the operator \(T\) is still a contraction, so it has a unique fixed point \(W\), and value iteration finds it (Lemmas 10.3 and 10.4).</li>
+<li data-part="3"><span class="tag">new · Part 3</span> \(W\) is the optimal value: a greedy policy attains it, and no policy beats it, however it uses the past (Lemma 10.5, Theorem 10.6).</li>
+<li data-part="4"><span class="tag">new · Part 4</span> Greedy improvement never hurts; repeating it finds an optimal policy (Lemma 10.7).</li>
+<li data-part="5"><span class="tag">new · Part 5</span> \(V^*\) is the smallest excessive function. In optimal stopping this is the Snell envelope; stop where it meets the payoff (Theorem 10.11).</li>
+</ol></div>
+</header>
+</div>
+
+<div class="prog" aria-label="Progress"><div class="wrap in">
+<div class="track" aria-hidden="true"><div class="fill" id="pfill"></div></div>
+<span class="ptxt" id="ptxt" aria-live="polite"></span>
+<button id="rvtoggle" hidden style="min-height:36px;font-size:14px;padding:0 12px">Review</button>
+<span id="rvcount" class="ptxt rv"></span>
+<button id="resbtn" style="min-height:36px;font-size:14px;padding:0 12px">Results</button>
+<button id="fbjump" style="min-height:36px;font-size:14px;padding:0 12px">Feedback</button>
+<button id="openall" style="min-height:36px;font-size:14px;padding:0 12px">All parts</button>
+</div></div>
+
+<div class="wrap">
+<main id="steps">
+
+<!-- PART 1 -->
+<h2 id="p1" data-part="1">1. Recap and the optimal value</h2>
+<p class="part">about 8 minutes</p>
+<div class="where col"><b>Where this part goes.</b> Lecture 9 evaluated one policy at a time. Here we recall its tools, see what the discount factor means, and define the target of the lecture: the best value \(V^*\) over all policies.</div>
+
+<section class="step" data-min="5" id="st-1a"><div class="col">
+<div class="shd"><h3>The machine, again</h3><span class="mins">5 min</span></div>
+<p>The running example is the machine of Example 9.2. It is either good or worn. Running a good machine pays 1, and it wears with probability 1/2. Running a worn machine pays 1 with probability 1/4 and 0 otherwise, a mean of 1/4, and it stays worn. Repairing pays 0, and the machine is good in the next round.</p>
+<svg class="mach" viewBox="0 0 560 190" role="img" aria-label="The machine: two states, good and worn">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#ah)">
+<path d="M190 92 C250 60 310 60 368 92"/><path d="M368 118 C310 150 250 150 192 118"/><path d="M112 66 C80 6 180 6 150 66"/><path d="M410 66 C380 6 480 6 450 66"/>
+</g>
+<circle cx="130" cy="105" r="44" fill="var(--pruw)" stroke="var(--pru)" stroke-width="2"/><circle cx="430" cy="105" r="44" fill="var(--carw)" stroke="var(--car)" stroke-width="2"/>
+<g font-size="19" text-anchor="middle" fill="currentColor"><text x="130" y="111">good</text><text x="430" y="111">worn</text><text x="280" y="52">run: pays 1, prob. 1/2</text><text x="280" y="176">repair: pays 0</text><text x="130" y="14">run (1/2) or repair (1)</text><text x="430" y="14">run: pays 1 w.p. 1/4</text></g>
+</svg>
+<p><b>Recap (Lecture 9).</b> The law of the history under a policy is given after Definition 9.3, and the value of a policy \(\pi\) is \(V_\pi(s) = \sum_{t\ge1}\gamma^{t-1}\,\mathbb E_{\pi,s}[X_t]\) (Definition 9.4). For a stationary policy \(\pi\), write \(m_\pi(s) = \sum_a \pi(a,s)m(s,a)\) and \(P_\pi(s,s') = \sum_a\pi(a,s)P_a(s,s')\) (Definition 9.6). Then \(V_\pi\) is the unique fixed point of the Bellman operator \(T_\pi V = m_\pi + \gamma P_\pi V\) (Definition 9.9), which is a \(\gamma\)-contraction in the norm \(\|V\| = \max_s|V(s)|\) (Lemma 9.10, Theorem 9.11). Written out, the Bellman equation (Theorem 9.8) says
+\[V_\pi(s) = \sum_a \pi(a,s)\Big(m(s,a) + \gamma\sum_{s'}P_a(s,s')\,V_\pi(s')\Big):\]
+the value now is the mean reward now plus the discounted value of the state reached next.</p>
+<p><b>What the discount factor means.</b> Suppose the game ends after each round with probability \(1 - \gamma\), independently of everything else. Then round \(t\) is played with probability \(\gamma^{t-1}\), so \(V_\pi(s)\) is the expected total reward of a game of random length: \(\gamma\) is the probability that the game survives a round. A reward later is worth less because the game may be over by then.</p>
+<div class="qbox mc" data-id="q1g" data-ans="a"><p class="qt"><b>Question.</b> With \(\gamma = 0.9\), how many rounds does the game last on average?</p>
+<div class="opts"><button data-k="a">10</button><button data-k="b">9</button><button data-k="c">0.9</button></div>
+<div class="fb" data-k="b" hidden><b>Count round 1 too.</b> Round \(t\) is played with probability \(\gamma^{t-1}\), and round 1 always.</div>
+<div class="fb" data-k="c" hidden><b>That is the chance of surviving one round.</b> Add up the chances that each round is played.</div>
+<div class="ex" hidden><b>Right.</b> The expected length is \(\sum_{t\ge1}\gamma^{t-1} = \frac1{1-\gamma} = 10\). With \(\gamma = 1/2\), as in the machine, the game lasts 2 rounds on average.</div>
+</div>
+<p>For example, the policy “never repair” runs in both states. Listing the states in the order good, worn, its mean rewards and its transition matrix are
+\[m_\pi = \begin{pmatrix} 1 \\ \frac14 \end{pmatrix}, \qquad P_\pi = \begin{pmatrix} \frac12 & \frac12 \\ 0 & 1 \end{pmatrix}:\]
+a good machine that is run pays 1 and wears with probability 1/2, and a worn one pays 1/4 on average and stays worn. So the Bellman equation \(V_\pi = m_\pi + \gamma P_\pi V_\pi\) is a system of two linear equations, one for each row.</p>
+<div class="qbox mc" data-id="q1a" data-ans="a"><p class="qt"><b>Warm-up.</b> With \(\gamma = 1/2\), which equation does the value \(V\) of “never repair” satisfy in worn, the second row?</p>
+<div class="opts">
+<button data-k="a">\(V(\text{worn}) = \frac14 + \frac12 V(\text{worn})\)</button>
+<button data-k="b">\(V(\text{worn}) = \frac14 + \frac12 V(\text{good})\)</button>
+<button data-k="c">\(V(\text{worn}) = \frac14 + \frac12\big(\frac12 V(\text{good}) + \frac12 V(\text{worn})\big)\)</button>
+</div>
+<div class="fb" data-k="b" hidden><b>Read the second row of \(P_\pi\).</b> It is (0, 1): a worn machine that is run stays worn.</div>
+<div class="fb" data-k="c" hidden><b>That is the first row.</b> The second row of \(P_\pi\) is (0, 1): a worn machine that is run stays worn.</div>
+<div class="ex" hidden><b>Right.</b> The second row reads \(V(\text{worn}) = m_\pi(\text{worn}) + \gamma\big(0\cdot V(\text{good}) + 1\cdot V(\text{worn})\big) = \frac14 + \frac12 V(\text{worn})\).</div>
+</div>
+<div class="qbox num" data-id="q1a2"><p class="qt"><b>So what is \(V(\text{worn})\)?</b> Fractions such as 3/4 are accepted.</p>
+<div class="gl"><label for="q1a2-1">\(V(\text{worn})\) =</label><input type="text" id="q1a2-1" data-want="0.5"></div>
+<div class="row"><button class="pri chk">Check</button><span class="msg" aria-live="polite"></span></div>
+<div class="ex" hidden><b>Right.</b> \(\frac12 V(\text{worn}) = \frac14\), so \(V(\text{worn}) = \frac12\): a quarter per round on average, discounted by \(\frac12\) per round. In the same way \(V(\text{good}) = \frac32\). In the same way, “repair when worn” has value 8/5 in good and 4/5 in worn (Exercise 9.3).</div>
+</div>
+</div></section>
+
+<section class="step" data-min="3" id="st-1b"><div class="col">
+<div class="shd"><h3>The optimal value</h3><span class="mins">3 min</span></div>
+<div class="res"><b>Definition 10.1 (optimal value).</b> The optimal value is the function \(V^*\) on \(S\) given by \(V^*(s) = \sup_\pi V_\pi(s)\), the supremum over all policies. A policy \(\pi\) is <i>optimal</i> if \(V_\pi(s) = V^*(s)\) for every state \(s\).</div>
+<p>Since \(|V_\pi(s)| \le \max_{s',a}|m(s',a)|/(1-\gamma)\) for every policy, \(V^*\) is finite.</p>
+<div class="qbox mc" data-id="q1b" data-ans="c"><p class="qt"><b>Question.</b> Which of these does <i>not</i> follow directly from Definition 10.1?</p>
+<div class="opts">
+<button data-k="a">\(V_\pi(s) \le V^*(s)\) for every policy \(\pi\) and every state \(s\).</button>
+<button data-k="b">\(|V^*(s)| \le \max_{s',a}|m(s',a)|/(1-\gamma)\) for every state \(s\).</button>
+<button data-k="c">Some single policy \(\pi\) has \(V_\pi(s) = V^*(s)\) for every state \(s\).</button>
+</div>
+<div class="fb" data-k="a" hidden><b>It does follow.</b> A supremum is an upper bound.</div>
+<div class="fb" data-k="b" hidden><b>It does follow.</b> Every \(V_\pi(s)\) satisfies the bound, so their supremum does too.</div>
+<div class="ex" hidden><b>Right.</b> A supremum need not be attained. And even if, for each start state \(s\), some policy attained \(V^*(s)\), different start states might need different policies. Theorem 10.6 shows that one deterministic stationary policy attains \(V^*(s)\) from every start state at once.</div>
+</div>
+
+<div class="took"><b>What this part showed.</b> \(V^*\) is finite, and every \(V_\pi\) lies below it. Whether a single policy attains it from every state is the question for the rest of the lecture.</div>
+</div></section>
+
+<!-- PART 2 -->
+<h2 id="p2" data-part="2">2. The Bellman optimality operator and value iteration</h2>
+<p class="part">about 25 minutes</p>
+<div class="where col"><b>Where this part goes.</b> Lecture 9 evaluated a stationary policy with \(T_\pi\), which averages the actions with the weights of \(\pi\). Replace the average by a maximum to get the operator \(T\). The plan: \(T\) is still a monotone contraction (Lemma 10.3), so it has a unique fixed point \(W\), which value iteration finds (Lemma 10.4). What \(W\) means is left for Part 3.</div>
+
+<section class="step" data-min="4" id="st-2a"><div class="col">
+<div class="shd"><h3>The Bellman optimality operator</h3><span class="mins">4 min</span></div>
+<div class="res"><b>Definition 10.2 (Bellman optimality operator, greedy policies).</b> For \(V \in \mathbb R^S\), define \(TV \in \mathbb R^S\) by
+\[(TV)(s) = \max_{a \in A}\Big(m(s,a) + \gamma\sum_{s'} P_a(s,s')\,V(s')\Big).\]
+The equation \(V = TV\) is the <i>Bellman optimality equation</i>. A deterministic stationary policy \(\pi\) is <i>greedy</i> with respect to \(V\) if, in every state \(s\), the action \(\pi(s)\) attains this maximum; equivalently, \(T_\pi V = TV\). Since \(A\) is finite, greedy policies exist.</div>
+<p>Call the expression in brackets the <i>bracket</i> of \(a\) in \(s\): the mean reward now plus the discounted value of where \(a\) leads. For every stationary policy \(\pi\), \(T_\pi V \le TV\), since \((T_\pi V)(s)\) is a weighted average of the brackets and \((TV)(s)\) is their maximum.</p>
+<div class="qbox mc" data-id="q2a0" data-ans="a"><p class="qt"><b>Question.</b> In the machine with \(\gamma = 1/2\), write out \((TV)(\text{worn})\). Which is it?</p>
+<div class="opts">
+<button data-k="a">\(\max\big\{\frac14 + \frac12 V(\text{worn}),\ \frac12 V(\text{good})\big\}\)</button>
+<button data-k="b">\(\max\big\{\frac14 + \frac12 V(\text{worn}),\ \frac12 V(\text{worn})\big\}\)</button>
+<button data-k="c">\(\frac14 + \frac12 V(\text{worn})\)</button>
+</div>
+<div class="fb" data-k="b" hidden><b>Where does repairing lead?</b> A repaired machine is good in the next round.</div>
+<div class="fb" data-k="c" hidden><b>That is one bracket.</b> \(T\) takes the maximum over both actions; this is the bracket of run.</div>
+<div class="ex" hidden><b>Right.</b> The first bracket is run (mean reward 1/4, stays worn), the second is repair (pays 0, then good). In the same way \((TV)(\text{good}) = \max\big\{1 + \frac12\big(\frac12 V(\text{good}) + \frac12 V(\text{worn})\big),\ \frac12 V(\text{good})\big\}\). Copy both down: the rest of the lecture uses them.</div>
+</div>
+
+</div></section>
+
+<section class="step" data-min="5" id="st-2b"><div class="col">
+<div class="shd"><h3>A monotone contraction</h3><span class="mins">5 min</span></div>
+<p>The next two results are Lemma 9.10 and Theorem 9.11 again, with \(T\) in place of \(T_\pi\). Two things are new: an inequality for maxima, and where the fixed point comes from.</p>
+<div class="res"><b>Lemma 10.3 (monotone contraction).</b> Let \(U, V \in \mathbb R^S\). (a) If \(U \le V\), then \(TU \le TV\), and \(T_\pi U \le T_\pi V\) for every stationary policy \(\pi\). (b) \(\|TU - TV\| \le \gamma\|U - V\|\).</div>
+<p>For \(T_\pi\), Lemma 9.10 averaged the brackets; now we take their maximum. The new ingredient is a fact about maxima: for functions \(f, g\) on a finite set, \(|\max f - \max g| \le \max_a |f(a) - g(a)|\). <i>Optional:</i> try to prove it on paper before reading on.</p>
+<div class="qbox mc" data-id="q2b0" data-ans="a"><p class="qt"><b>Question.</b> Let \(a'\) attain the maximum of \(f\). Why is \(\max f - \max g \le f(a') - g(a')\)?</p>
+<div class="opts">
+<button data-k="a">Because \(\max f = f(a')\) and \(\max g \ge g(a')\).</button>
+<button data-k="b">Because \(a'\) also attains the maximum of \(g\).</button>
+<button data-k="c">Because the maximum is linear.</button>
+</div>
+<div class="fb" data-k="b" hidden><b>Not necessarily.</b> \(f\) and \(g\) can have their maxima at different points, and the argument must not need them to agree.</div>
+<div class="fb" data-k="c" hidden><b>It is not.</b> In general \(\max(f + g) \ne \max f + \max g\).</div>
+<div class="ex" hidden><b>Right.</b> Then \(f(a') - g(a') \le \max_a|f(a) - g(a)|\), and swapping \(f\) and \(g\) gives the absolute value.
+<br><b>Proof of Lemma 10.3.</b> (a) The entries \(P_a(s,s')\) are nonnegative, so each bracket, and every term of \(T_\pi V\), is nondecreasing in \(V\). (b) In each state \(s\), apply the fact with \(f(a)\) and \(g(a)\) the brackets for \(U\) and for \(V\):
+\[|(TU)(s) - (TV)(s)| \le \gamma\max_a\Big|\sum_{s'}P_a(s,s')\big(U(s') - V(s')\big)\Big| \le \gamma\|U - V\|. \qquad \square\]</div>
+</div>
+<div class="qbox mc" data-id="q2b" data-ans="a"><p class="qt"><b>Question.</b> Which property of the rows \(P_a(s,\cdot)\) gives the last inequality in the proof of (b)?</p>
+<div class="opts">
+<button data-k="a">Their entries are nonnegative and sum to 1.</button>
+<button data-k="b">The matrix \(P_a\) is symmetric.</button>
+<button data-k="c">The matrix \(I - \gamma P_a\) is invertible.</button>
+</div>
+<div class="fb" data-k="b" hidden><b>Not that.</b> Transition matrices are rarely symmetric; the machine's are not.</div>
+<div class="fb" data-k="c" hidden><b>Not needed.</b> That was Theorem 9.11(iii), for \(P_\pi\); the proof here does not use it.</div>
+<div class="ex" hidden><b>Right.</b> \(\sum_{s'}P_a(s,s')(U(s') - V(s'))\) is an average of numbers between \(-\|U - V\|\) and \(\|U - V\|\), so it lies between them too. Nonnegativity alone gives (a).</div>
+</div>
+</div></section>
+
+<section class="step" data-min="4" id="st-2c"><div class="col">
+<div class="shd"><h3>Value iteration</h3><span class="mins">4 min</span></div>
+<p>An algorithm called <i>value iteration</i> starts from some \(V_0 \in \mathbb R^S\) and repeatedly applies \(T\): \(V_{k+1} = TV_k\), so \(V_k = T^kV_0\).</p>
+<div class="res"><b>Lemma 10.4 (value iteration).</b> The Bellman optimality equation \(V = TV\) has exactly one solution \(W \in \mathbb R^S\). For every \(V_0 \in \mathbb R^S\) and \(k \ge 0\), \(\|T^kV_0 - W\| \le \gamma^k\|V_0 - W\|\).</div>
+<details><summary>Proof of Lemma 10.4</summary>
+<p>Let \(V_k = T^kV_0\). By Lemma 10.3(b) and induction, \(\|V_{k+1} - V_k\| \le \gamma^k\|V_1 - V_0\|\), so for \(j \gt k\),
+\[\|V_j - V_k\| \le \sum_{i=k}^{j-1}\gamma^i\,\|V_1 - V_0\| \le \frac{\gamma^k}{1-\gamma}\,\|V_1 - V_0\|.\]
+So for each state \(s\), \((V_k(s))_{k\ge0}\) is a Cauchy sequence; let \(W(s)\) be its limit. By Lemma 10.3(b), \(T\) is continuous, so \(W = \lim V_{k+1} = \lim TV_k = TW\). Uniqueness and the rate follow from Lemma 10.3(b) exactly as in Theorem 9.11(i) and (ii). □</p>
+<p>This is Banach's fixed point theorem in \(\mathbb R^S\). In Lecture 9, probability gave the fixed point of \(T_\pi\) (Theorem 9.8); here the contraction gives it. Theorem 10.6 will show that \(W = V^*\).</p></details>
+<div class="qbox mc" data-id="q2c" data-ans="a"><p class="qt"><b>Question.</b> Uniqueness and the rate in Lemma 10.4 are proved exactly as in Theorem 9.11. Existence is not. In Lecture 9, why did \(T_\pi\) have a fixed point?</p>
+<div class="opts">
+<button data-k="a">\(V_\pi\) is one, by the Bellman equation (Theorem 9.8).</button>
+<button data-k="b">By Banach's fixed point theorem.</button>
+<button data-k="c">Because \(T_\pi\) is affine.</button>
+</div>
+<div class="fb" data-k="b" hidden><b>Not in Lecture 9.</b> There, probability gave the fixed point: which function did the Bellman equation say was fixed?</div>
+<div class="fb" data-k="c" hidden><b>Not enough.</b> \(V \mapsto V + 1\) is affine and has no fixed point.</div>
+<div class="ex" hidden><b>Right.</b> In Lecture 9, probability gave the fixed point: \(V_\pi\) itself. For \(T\) we do not yet know any policy whose value is fixed, so existence has to come from the contraction: the iterates form a Cauchy sequence, as in the proof above. Theorem 10.6 will show that the fixed point is \(V^*\).</div>
+</div>
+</div></section>
+
+<section class="step" data-min="4" id="st-2d"><div class="col">
+<div class="shd"><h3>Two steps of value iteration</h3><span class="mins">4 min</span></div>
+<p>In the machine with \(\gamma = 1/2\), start from \(V_0 = 0\) and compute \(V_1 = TV_0\) and \(V_2 = TV_1\).</p>
+<div class="qbox mc" data-id="q2d1" data-ans="a"><p class="qt"><b>Question.</b> What is \(V_1 = TV_0\), written as \((V_1(\text{good}), V_1(\text{worn}))\)?</p>
+<div class="opts"><button data-k="a">\((1, \frac14)\)</button><button data-k="b">\((1, 0)\)</button><button data-k="c">\((\frac12, \frac14)\)</button></div>
+<div class="fb" data-k="b" hidden><b>Look at worn.</b> With \(V_0 = 0\), each bracket is just the mean reward \(m(s,a)\), and running a worn machine has mean reward 1/4.</div>
+<div class="fb" data-k="c" hidden><b>With \(V_0 = 0\)</b>, there is nothing to discount: each bracket is just the mean reward \(m(s,a)\).</div>
+<div class="ex" hidden><b>Right.</b> With \(V_0 = 0\), \((TV_0)(s) = \max_a m(s,a)\), and running attains both maxima.<br>One more step: with \(V_1 = (1, \frac14)\), running a good machine gives \(1 + \frac12\big(\frac12\cdot 1 + \frac12\cdot\frac14\big) = \frac{21}{16}\) and repairing gives \(\frac12\), and in worn, running gives \(\frac14 + \frac12\cdot\frac14 = \frac38\) and repairing gives \(\frac12\cdot 1 = \frac12\). So \(V_2 = (\frac{21}{16}, \frac12)\). The figure in the next step does these computations for you.</div>
+</div>
+</div></section>
+
+<section class="step" data-min="6" id="st-2e">
+<div class="col"><div class="shd"><h3>Value iteration in the plane</h3><span class="mins">6 min</span></div>
+<p>With two states, a function \(V\) on \(S\) is a point \((V(\text{good}), V(\text{worn}))\) in the plane. Click or tap anywhere in the figure to choose \(V_0\), then press Step. The table beside the figure (below it on a phone) shows the two brackets in each state at the current iterate, with the larger one in red, and every iterate so far.</p></div>
+<div class="plate">
+<div>
+<div class="fig"><svg id="plane" role="img" aria-label="Value iteration in the plane of value functions"></svg></div>
+<div class="legend">
+<span><span class="dot" style="background:var(--pru)"></span>value of a deterministic stationary policy</span>
+<span><span class="dot" style="background:var(--car)"></span>\(V^*\)</span><span><span class="dot" style="background:var(--ink)"></span>the iterates \(V_k = T^kV_0\)</span>
+<span>shaded: all \(V \le V^*\) · dashed square: \(\|V - V^*\| \le \gamma^k \|V_0 - V^*\|\)</span>
+</div>
+<p class="cap">Each step stays inside a square around \(V^*\) that shrinks by the factor \(\gamma\): the squares are the balls of the norm \(\|V\| = \max_s |V(s)|\).</p>
+</div>
+<div class="panel">
+<div class="row" style="justify-content:space-between"><label for="gam">Discount factor</label><span class="gam" id="gamv">γ = 0.50</span></div>
+<input type="range" id="gam" min="0.05" max="0.95" step="0.01" value="0.5">
+<div class="row" style="margin:10px 0 14px"><button class="pri" id="step">Step</button><button id="run">Run 20 steps</button><button id="reset">Reset</button><button id="half">γ = 1/2</button></div>
+<div id="brk"></div>
+<div class="tscroll scroll" style="margin-top:12px"><table id="its"></table></div>
+</div>
+</div>
+<div class="col">
+<div class="qbox mc" data-id="q2e0" data-ans="b"><p class="qt"><b>Question.</b> Press Reset, then Step twice. The column “greedy” shows, for each iterate, the actions that attain the maxima in good and in worn. From which iterate on does the greedy policy repair a worn machine?</p>
+<div class="opts"><button data-k="a">\(V_0\)</button><button data-k="b">\(V_1\)</button><button data-k="c">\(V_2\)</button></div>
+<div class="fb" data-k="a" hidden><b>Look at row 0.</b> With \(V_0 = 0\), repairing gives nothing now and nothing later.</div>
+<div class="fb" data-k="c" hidden><b>Look at row 1.</b> With \(V_1 = (1, \frac14)\), repairing a worn machine gives \(\frac12\), running it \(\frac38\).</div>
+<div class="ex" hidden><b>Right.</b> Already \(V_1\) values a good machine more than a worn one, and that is enough for repairing to pay. The iterates themselves never reach \(V^*\) exactly, but the greedy policy is already the optimal one.</div>
+</div>
+<div class="qbox mc" data-id="q2e" data-ans="a"><p class="qt"><b>Question.</b> Move the slider to \(\gamma = 0.20\). Which policy has value \(V^*\) now?</p>
+<div class="opts">
+<button data-k="a">Never repair.</button>
+<button data-k="b">Repair when worn.</button>
+<button data-k="c">Always repair.</button>
+<button data-k="d">Repair when good, run when worn.</button>
+</div>
+<div class="fb" data-k="b" hidden><b>Look again.</b> That is the answer at \(\gamma = 1/2\). Check the red label in the figure after moving the slider.</div>
+<div class="fb" data-k="c" hidden><b>Look again.</b> Always repairing earns nothing at all: its value is 0 in both states.</div>
+<div class="fb" data-k="d" hidden><b>Look again.</b> Repairing a good machine earns 0 and changes nothing.</div>
+<div class="ex" hidden><b>Right.</b> Repairing gives up a mean reward of 1/4 now, and pays off only later through a good machine. With \(\gamma = 0.2\) the game ends after each round with probability 0.8, so “later” rarely comes: “never repair” is optimal exactly when \(\gamma \le 2/7\); try values on either side of 2/7 with the slider. Press γ = 1/2 to go back.</div>
+</div>
+<div class="took"><b>What this part showed.</b> \(T\) has a unique fixed point \(W\), and \(T^kV_0 \to W\) at rate \(\gamma^k\). The greedy policy of the iterates can be optimal long before the iterates converge.</div>
+</div>
+</section>
+
+<!-- PART 3 -->
+<h2 id="p3" data-part="3">3. A deterministic stationary optimal policy</h2>
+<p class="part">about 25 minutes</p>
+<div class="where col"><b>Where this part goes.</b> The plan: show that \(W = V^*\). One inequality is easy: a greedy policy has value \(W\), so \(W \le V^*\). The other needs a bound that holds for every policy, including those that remember and randomise. That is Lemma 10.5, proved in three moves: one round (the claim), all rounds (a telescoping sum), and the limit.</div>
+
+<section class="step" data-min="5" id="st-3a"><div class="col">
+<div class="shd"><h3>No policy beats a solution of \(TV \le V\)</h3><span class="mins">5 min</span></div>
+<div class="res"><b>Lemma 10.5 (no policy beats a solution of \(TV \le V\)).</b> Let \(V \in \mathbb R^S\) satisfy \(TV \le V\). Then \(V_\pi \le V\) for every policy \(\pi\).</div>
+<p>Fix a policy \(\pi\) and a state \(s\), and write \(\mathbb P\) and \(\mathbb E\) for \(\mathbb P_{\pi,s}\) and \(\mathbb E_{\pi,s}\). The proof rests on one claim about a single round.</p>
+<div class="res"><b>Claim.</b> For every \(t \ge 1\), \(\mathbb E[X_t + \gamma V(S_{t+1})] \le \mathbb E[V(S_t)]\).</div>
+<div class="qbox mc" data-id="q3a0" data-ans="a"><p class="qt"><b>Question.</b> In round \(t\), given the history \(H_t\) up to \(S_t\), the action \(A_t\) is drawn from \(\pi_t(\cdot, H_t)\), then \(X_t\) has law \(\mu_{S_t,A_t}\) and \(S_{t+1}\) has law \(P_{A_t}(S_t,\cdot)\). Integrating the law of the history (after Definition 9.3) over round \(t\), \(\mathbb E[X_t + \gamma V(S_{t+1})]\) is the expectation of which expression?</p>
+<div class="opts">
+<button data-k="a">\(\sum_a \pi_t(a,H_t)\Big(m(S_t,a) + \gamma\sum_{s'}P_a(S_t,s')V(s')\Big)\)</button>
+<button data-k="b">\(\max_a\Big(m(S_t,a) + \gamma\sum_{s'}P_a(S_t,s')V(s')\Big)\)</button>
+<button data-k="c">\(m(S_t,A_t) + \gamma V(S_{t+1})\)</button>
+</div>
+<div class="fb" data-k="b" hidden><b>Only for a greedy policy.</b> \(\pi\) may play any action, with any weights.</div>
+<div class="fb" data-k="c" hidden><b>Average over round \(t\).</b> This still contains the random \(A_t\) and \(S_{t+1}\).</div>
+<div class="ex" hidden><b>Right.</b> Averaging over the action with weights \(\pi_t(a,H_t)\), then over the reward and the next state, gives the brackets weighted by the policy:
+\[\mathbb E\big[X_t + \gamma V(S_{t+1})\big] = \mathbb E\Big[\sum_a \pi_t(a,H_t)\Big(m(S_t,a) + \gamma\sum_{s'}P_a(S_t,s')V(s')\Big)\Big].\]</div>
+</div>
+<div class="qbox mc" data-id="q3a" data-ans="a"><p class="qt"><b>Question.</b> The claim now follows from
+\[\begin{aligned}\mathbb E\big[X_t + \gamma V(S_{t+1})\big] &= \mathbb E\Big[\sum_a \pi_t(a,H_t)\Big(m(S_t,a) + \gamma\sum_{s'}P_a(S_t,s')V(s')\Big)\Big]\\ &\le \mathbb E\big[(TV)(S_t)\big] \le \mathbb E\big[V(S_t)\big].\end{aligned}\]
+Why does the first inequality hold? Recall that \((TV)(s)\) is the maximum of the brackets \(m(s,a) + \gamma\sum_{s'}P_a(s,s')V(s')\) over the actions \(a\).</p>
+<div class="opts">
+<button data-k="a">A weighted average of the brackets is at most their maximum.</button>
+<button data-k="b">Jensen's inequality for a convex function.</button>
+<button data-k="c">The policy is stationary, so the weights depend only on \(S_t\).</button>
+</div>
+<div class="fb" data-k="b" hidden><b>No convexity is needed.</b> Only that the weights are nonnegative and sum to 1.</div>
+<div class="fb" data-k="c" hidden><b>No stationarity is assumed.</b> \(\pi\) is any policy: the weights \(\pi_t(a, H_t)\) may depend on the whole history.</div>
+<div class="ex" hidden><b>Right.</b> For each history, \(\sum_a\pi_t(a,H_t)(\text{bracket of }a)\) is a weighted average of the brackets in state \(S_t\), so it is at most their maximum \((TV)(S_t)\). The last inequality is the assumption \(TV \le V\).</div>
+</div>
+<div hidden class="video-slot" data-for="lemma-10-5"></div>
+</div></section>
+
+<section class="step" data-min="5" id="st-3b"><div class="col">
+<div class="shd"><h3>From one round to all rounds</h3><span class="mins">5 min</span></div>
+<p>Multiply the claim by \(\gamma^{t-1}\): it says \(\gamma^{t-1}\mathbb E[X_t] \le \gamma^{t-1}\mathbb E[V(S_t)] - \gamma^t\mathbb E[V(S_{t+1})]\). Now sum over \(t = 1, \dots, k\).</p>
+<div class="qbox mc" data-id="q3b" data-ans="a"><p class="qt"><b>Question.</b> What is \(\sum_{t=1}^k\big(\gamma^{t-1}\mathbb E[V(S_t)] - \gamma^t\mathbb E[V(S_{t+1})]\big)\)?</p>
+<div class="opts">
+<button data-k="a">\(V(s) - \gamma^k\,\mathbb E[V(S_{k+1})]\)</button>
+<button data-k="b">\(V(s) - \mathbb E[V(S_{k+1})]\)</button>
+<button data-k="c">\((1-\gamma)\sum_{t=1}^k\gamma^{t-1}\mathbb E[V(S_t)]\)</button>
+</div>
+<div class="fb" data-k="b" hidden><b>Check the powers.</b> The term subtracted in round \(t\) carries \(\gamma^t\), and it cancels the term added in round \(t+1\).</div>
+<div class="fb" data-k="c" hidden><b>Look for cancellation.</b> The sum telescopes: the second term of round \(t\) cancels the first term of round \(t + 1\).</div>
+<div class="ex" hidden><b>Right.</b> The sum telescopes, and \(S_1 = s\). So
+\[\sum_{t=1}^k\gamma^{t-1}\,\mathbb E[X_t] \le V(s) - \gamma^k\,\mathbb E[V(S_{k+1})] \le V(s) + \gamma^k\|V\|,\]
+and letting \(k \to \infty\) gives \(V_\pi(s) \le V(s)\). □ This proves Lemma 10.5.</div>
+</div>
+<p>The proof of the claim works given the history \(H_t\), not only on average: for every policy, \(\mathbb E_{\pi,s}\big[X_t + \gamma V(S_{t+1}) \,\big|\, H_t\big] \le V(S_t)\).</p>
+<div class="qbox mc" data-id="q3c" data-ans="a"><p class="qt"><b>Question.</b> What does this make the process \(\sum_{t\lt k}\gamma^{t-1}X_t + \gamma^{k-1}V(S_k)\), \(k \ge 1\), under every policy?</p>
+<div class="opts"><button data-k="a">A supermartingale.</button><button data-k="b">A martingale.</button><button data-k="c">A submartingale.</button></div>
+<div class="fb" data-k="b" hidden><b>Only with equality.</b> We have an inequality; equality needs every action played to attain the maximum, and \(TV = V\).</div>
+<div class="fb" data-k="c" hidden><b>Check the direction.</b> The increments have conditional mean at most 0.</div>
+<div class="ex" hidden><b>Right.</b> Going from \(k\) to \(k+1\) adds \(\gamma^{k-1}\big(X_k + \gamma V(S_{k+1}) - V(S_k)\big)\), whose conditional mean given \(H_k\) is at most 0. The policy enters only through the weights \(\pi_t(a,H_t)\) of an average, and any weights give at most the maximum. That is why memory and randomisation cannot help. For \(V = V_\pi\) and a stationary \(\pi\), the same process is a martingale (Exercise 9.5).</div>
+</div>
+</div></section>
+
+<section class="step" data-min="5" id="st-3c"><div class="col">
+<div class="shd"><h3>The Bellman optimality theorem</h3><span class="mins">5 min</span></div>
+<div class="res"><b>Theorem 10.6 (Bellman optimality).</b> Let \(W\) be the solution of the Bellman optimality equation (Lemma 10.4).
+<br>(a) \(V^* = W\): the optimal value is the unique solution of \(V = TV\).
+<br>(b) Every deterministic stationary policy that is greedy with respect to \(V^*\) is optimal. In particular, an optimal deterministic stationary policy exists.
+<br>(c) A deterministic stationary policy \(\pi\) is optimal if and only if it is greedy with respect to its own value \(V_\pi\).
+<br>(d) For every \(V_0 \in \mathbb R^S\) and \(k \ge 0\), \(\|T^kV_0 - V^*\| \le \gamma^k\|V_0 - V^*\|\).</div>
+<div class="qbox mc" data-id="q3d" data-ans="b"><p class="qt"><b>Question.</b> Part (a) follows from Theorem 9.11(i) and Lemma 10.5, one inequality each. Which of the two inequalities comes from Lemma 10.5?</p>
+<div class="opts">
+<button data-k="a">\(W \le V^*\)</button>
+<button data-k="b">\(V^* \le W\)</button>
+</div>
+<div class="fb" data-k="a" hidden><b>That one comes from a greedy policy.</b> If \(\pi\) is greedy with respect to \(W\), then \(T_\pi W = TW = W\), so \(W = V_\pi\) by Theorem 9.11(i), and \(V_\pi \le V^*\).</div>
+<div class="ex" hidden><b>Right.</b> Since \(TW = W\), Lemma 10.5 applies to \(W\) and gives \(V_{\pi'} \le W\) for every policy \(\pi'\), so \(V^* \le W\). The other inequality, \(W \le V^*\), comes from a policy \(\pi\) greedy with respect to \(W\): then \(T_\pi W = TW = W\), so \(W = V_\pi \le V^*\) by Theorem 9.11(i).</div>
+</div>
+<div hidden class="video-slot" data-for="theorem-10-6"></div>
+</div></section>
+
+<section class="step" data-min="5" id="st-3d"><div class="col">
+<div class="shd"><h3>The rest of the proof</h3><span class="mins">5 min</span></div>
+<p><i>Proof of Theorem 10.6.</i> Part (a) is the previous step. For (b), let \(\pi\) be greedy with respect to \(V^* = W\). As in the previous step, \(V_\pi = W = V^*\).</p>
+<p>For (c), if \(\pi\) is optimal, then \(TV_\pi = TV^* = V^* = V_\pi = T_\pi V_\pi\), so \(\pi\) is greedy with respect to \(V_\pi\). Conversely, if \(T_\pi V_\pi = TV_\pi\), then \(V_\pi = T_\pi V_\pi = TV_\pi\), so \(V_\pi = W = V^*\) by Lemma 10.4 and (a). Part (d) is Lemma 10.4. □</p>
+
+<div class="qbox mc" data-id="q3e" data-ans="a"><p class="qt"><b>Question.</b> Suppose \(A\) were infinite, with the maximum in \(T\) replaced by a supremum and the rewards bounded. Which step could fail?</p>
+<div class="opts">
+<button data-k="a">A greedy policy might not exist.</button>
+<button data-k="b">Lemma 10.5.</button>
+<button data-k="c">The contraction, Lemma 10.3(b).</button>
+</div>
+<div class="fb" data-k="b" hidden><b>It survives.</b> A weighted average is at most a supremum too.</div>
+<div class="fb" data-k="c" hidden><b>It survives.</b> The inequality for maxima in its proof holds for suprema of bounded functions.</div>
+<div class="ex" hidden><b>Right.</b> A supremum need not be attained, so there may be no greedy policy: for each \(\varepsilon \gt 0\) there is a policy within \(\varepsilon\) of \(V^*\), but possibly none that attains it. Part (a) still holds; parts (b) and (c) need a greedy policy.<br><b>Where the assumptions are used.</b> \(A\) finite: a greedy policy exists. \(\gamma \lt 1\): the contraction, hence uniqueness in (a) and the rate in (d), and \(\gamma^k\|V\| \to 0\) in Lemma 10.5. Rewards with finite means: all values are bounded. \(S\) finite: only for convenience; the proofs work for countable \(S\) if the means \(m(s,a)\) are bounded, with bounded \(V\) and \(\|V\| = \sup_s|V(s)|\). The policy in Lemma 10.5 is arbitrary.</div>
+</div>
+</div></section>
+
+<section class="step" data-min="4" id="st-3e"><div class="col">
+<div class="shd"><h3>The optimal policy of the machine</h3><span class="mins">4 min</span></div>
+<p>In the machine with \(\gamma = 1/2\), “repair when worn” has value 8/5 in good and 4/5 in worn. With respect to this value, the brackets are as follows; in the figure of Part 2, the γ = 1/2 button and a click near the red point show the same table.</p>
+<div class="scroll"><table style="max-width:420px"><tr><th></th><th>run</th><th>repair</th></tr><tr><td>good</td><td class="hi">8/5</td><td>4/5</td></tr><tr><td>worn</td><td>13/20</td><td class="hi">4/5</td></tr></table></div>
+<div class="qbox mc" data-id="q3f" data-ans="a"><p class="qt"><b>Question.</b> “Repair when worn” plays the larger bracket in both states. Which result says that this makes it optimal?</p>
+<div class="opts"><button data-k="a">Theorem 10.6(c).</button><button data-k="b">Lemma 10.7.</button><button data-k="c">Theorem 9.11(i).</button></div>
+<div class="fb" data-k="b" hidden><b>Close.</b> Lemma 10.7 would improve a policy; here there is nothing left to improve. Which result turns “greedy with respect to its own value” into “optimal”?</div>
+<div class="fb" data-k="c" hidden><b>Not quite.</b> Theorem 9.11(i) gives the value of the policy, 8/5 and 4/5, but says nothing about other policies.</div>
+<div class="ex" hidden><b>Right.</b> The policy is greedy with respect to its own value, so it is optimal by Theorem 10.6(c), and \(V^*\) is 8/5 in good and 4/5 in worn. In the figure, this is the red point; every blue point lies in the shaded region below and to the left of it, as Lemma 10.5 says.</div>
+</div>
+<div class="took"><b>What this part showed.</b> \(V^* = W\); every policy greedy with respect to \(V^*\) is optimal; and a deterministic stationary policy is optimal exactly when it is greedy with respect to its own value. Memory and randomisation do not help, because the policy only supplies the weights of an average.</div>
+</div></section>
+
+
+
+<!-- PART 4 -->
+<h2 id="p4" data-part="4">4. Policy improvement</h2>
+<p class="part">about 10 minutes</p>
+<div class="where col"><b>Where this part goes.</b> Theorem 10.6(c) is a test for optimality. When a policy fails it, acting greedily on its value never hurts, and repeating this reaches an optimal policy.</div>
+
+<section class="step" data-min="5" id="st-4a"><div class="col">
+<div class="shd"><h3>Policy improvement</h3><span class="mins">5 min</span></div>
+<div class="res"><b>Lemma 10.7 (policy improvement).</b> Let \(\pi\) be a stationary policy, and \(\pi'\) a deterministic stationary policy that is greedy with respect to \(V_\pi\). Then \(V_{\pi'} \ge V_\pi\). If \(V_{\pi'} = V_\pi\), then \(\pi\) is optimal.</div>
+<p><i>Proof.</i> \(T_{\pi'}V_\pi = TV_\pi \ge T_\pi V_\pi = V_\pi\). By Lemma 10.3(a), \(T_{\pi'}^{k+1}V_\pi = T_{\pi'}(T_{\pi'}^kV_\pi) \ge T_{\pi'}V_\pi \ge V_\pi\) whenever \(T_{\pi'}^kV_\pi \ge V_\pi\), so by induction \(T_{\pi'}^kV_\pi \ge V_\pi\) for every \(k\). Letting \(k \to \infty\) gives \(V_{\pi'} \ge V_\pi\). If \(V_{\pi'} = V_\pi\), then \(V_\pi = T_{\pi'}V_{\pi'} = T_{\pi'}V_\pi = TV_\pi\), so \(V_\pi = V^*\) by Theorem 10.6(a). □</p>
+<div class="qbox mc" data-id="q4a" data-ans="a"><p class="qt"><b>Question.</b> Which result justifies “letting \(k \to \infty\)”, that is, \(T_{\pi'}^kV_\pi \to V_{\pi'}\)?</p>
+<div class="opts">
+<button data-k="a">Theorem 9.11(ii): policy evaluation by iteration.</button>
+<button data-k="b">Lemma 10.5.</button>
+<button data-k="c">Theorem 10.6(c).</button>
+</div>
+<div class="fb" data-k="b" hidden><b>Not that.</b> Lemma 10.5 gives upper bounds on values; here we need convergence of iterates of \(T_{\pi'}\).</div>
+<div class="fb" data-k="c" hidden><b>Not that.</b> Part (c) is used for the last sentence, not for the limit.</div>
+<div class="ex" hidden><b>Right.</b> \(T_{\pi'}\) is a \(\gamma\)-contraction with fixed point \(V_{\pi'}\), so its iterates from any starting point converge to \(V_{\pi'}\).</div>
+</div>
+</div></section>
+
+<section class="step" data-min="5" id="st-4b"><div class="col">
+<div class="shd"><h3>Policy iteration on the machine</h3><span class="mins">5 min</span></div>
+<p>In the machine with \(\gamma = 1/2\), one improvement step turns “never repair” into “repair when worn”, which is optimal. Use the tool below to try the other starting policies; the ringed point in the figure of Part 2 shows the current policy.</p>
+<p>Repeating the improvement step is <i>policy iteration</i>. If each step keeps the current action whenever it attains the maximum, the value increases strictly in some state until the policy is optimal, and there are only finitely many deterministic stationary policies. So policy iteration stops after finitely many steps, at an optimal policy.</p>
+
+<div class="panel tool">
+<p class="cap" style="margin-top:0">With \(\gamma = 1/2\).</p>
+<div class="row"><label for="pist">Start from</label><select id="pist"></select><button class="pri" id="pistep">Improve</button><button id="pireset">Reset</button></div>
+<div class="scroll" style="margin-top:12px"><table id="pitab"></table></div>
+<p class="cap" id="pimsg" aria-live="polite"></p>
+</div>
+<div class="res"><b>Remark 10.8 (value iteration looks ahead \(k\) rounds).</b> \((T^k0)(s)\) is the largest value of the first \(k\) rounds, \(\sum_{t=1}^k\gamma^{t-1}\,\mathbb E_{\pi,s}[X_t]\), over all policies \(\pi\). So \(V_1\) and \(V_2\) in Part 2 are the best values over one and two rounds; with one round left, repairing never pays. With finitely many rounds the best action depends on the round; only an infinite horizon makes an optimal policy stationary.</div>
+<div class="res"><b>Remark 10.9 (from planning to learning).</b> Let \(Q^*(s,a) = m(s,a) + \gamma\sum_{s'}P_a(s,s')V^*(s')\), the value of playing \(a\) in \(s\) and then playing optimally. By Theorem 10.6(b), playing in each state an action with the largest \(Q^*(s,a)\) is optimal, and once \(Q^*\) is known this needs no model. Lectures 12 and 13 estimate \(V_\pi\) and \(Q^*\) from samples, by noisy versions of the iterations in Theorem 9.11(ii) and Lemma 10.4, when the transition probabilities and reward laws are unknown.</div>
+<div class="took"><b>What this part showed.</b> Two algorithms: value iteration improves values, policy iteration improves policies. Both need the model; Lectures 12 and 13 replace it by samples.</div>
+</div></section>
+
+
+
+<!-- PART 5 -->
+<h2 id="p5s" data-part="5">5. Excessive functions and optimal stopping</h2>
+<p class="part">about 20 minutes</p>
+<div class="where col"><b>Where this part goes.</b> Lemma 10.5 gives more than Theorem 10.6 used: \(V^*\) is the smallest excessive function. Applied to a stopping problem, this identifies the optimal value, the Snell envelope, and says when to stop.</div>
+
+<section class="step" data-min="4" id="st-5x"><div class="col">
+<div class="shd"><h3>The smallest excessive function</h3><span class="mins">4 min</span></div>
+<p>Call \(V \in \mathbb R^S\) <i>excessive</i> if \(TV \le V\).</p>
+<div class="res"><b>Proposition 10.10 (the smallest excessive function).</b> \(V^*\) is excessive, and \(V^* \le V\) for every excessive \(V\). So \(V^*\) is the smallest excessive function.</div>
+<p><i>Proof.</i> By Theorem 10.6(a), \(TV^* = V^*\), so \(V^*\) is excessive. If \(V\) is excessive, Lemma 10.5 gives \(V_\pi \le V\) for every policy \(\pi\), so \(V^* \le V\). □</p>
+<p>So every excessive function is an upper bound for \(V^*\), and \(V^*\) is the best one. In the proof of Lemma 10.5, excessiveness is exactly what makes the discounted rewards so far, plus the discounted value of the current state, a supermartingale under every policy.</p>
+<div class="qbox mc" data-id="q5a" data-ans="a"><p class="qt"><b>Question.</b> Let \(c = \max_{s,a} m(s,a)/(1-\gamma)\). Is the constant function \(V = c\) excessive, and what does Proposition 10.10 then give?</p>
+<div class="opts">
+<button data-k="a">Yes, so \(V^* \le c\).</button>
+<button data-k="b">Yes, so \(V^* = c\).</button>
+<button data-k="c">No: a constant cannot be excessive.</button>
+</div>
+<div class="fb" data-k="b" hidden><b>Only an inequality.</b> \(V^*\) is the smallest excessive function; \(c\) is just one of them.</div>
+<div class="fb" data-k="c" hidden><b>Compute \(TV\).</b> For \(V = c\), every bracket is \(m(s,a) + \gamma c\).</div>
+<div class="ex" hidden><b>Right.</b> \((TV)(s) = \max_a m(s,a) + \gamma c \le (1-\gamma)c + \gamma c = c\). So \(V^* \le c\): the bound after Definition 10.1, now without looking at any policy.</div>
+</div>
+</div></section>
+
+<section class="step" data-min="4" id="st-5y"><div class="col">
+<div class="shd"><h3>Optimal stopping</h3><span class="mins">4 min</span></div>
+<p>Let \(q\) be a stochastic matrix on \(S\) and \(g\) a function on \(S\), the payoff. A Markov chain with transition matrix \(q\) runs. In each round, in state \(s\), we either stop and receive \(g(s)\), which ends the game, or continue, receiving nothing, and the chain moves on. This is called an <i>optimal stopping problem</i>.</p>
+<p>This is an MDP. Add a state \(\dagger\) in which the game has ended, with reward 0 forever. Stopping in \(s\) pays \(g(s)\) and moves to \(\dagger\); continuing pays 0 and moves according to \(q(s,\cdot)\). A policy is a stopping rule, which may use the whole past and randomise. Read \(\gamma\) as before: after each round, the whole game may end with probability \(1-\gamma\), and then nothing more is won.</p>
+<div class="qbox mc" data-id="q5b" data-ans="a"><p class="qt"><b>Question.</b> The optimal value is 0 at \(\dagger\). Writing \((qV)(s) = \sum_{s'}q(s,s')V(s')\), what is the Bellman optimality operator at \(s \in S\), for \(V\) with \(V(\dagger) = 0\)?</p>
+<div class="opts">
+<button data-k="a">\((TV)(s) = \max\big\{g(s),\ \gamma(qV)(s)\big\}\)</button>
+<button data-k="b">\((TV)(s) = g(s) + \gamma(qV)(s)\)</button>
+<button data-k="c">\((TV)(s) = \max\big\{g(s),\ (qV)(s)\big\}\)</button>
+</div>
+<div class="fb" data-k="b" hidden><b>One or the other.</b> Stopping and continuing are two actions; \(T\) takes the larger bracket.</div>
+<div class="fb" data-k="c" hidden><b>Where is the discount?</b> Continuing moves the game one round on, and the game may end before then.</div>
+<div class="ex" hidden><b>Right.</b> Stopping gives \(g(s) + \gamma V(\dagger) = g(s)\); continuing gives \(0 + \gamma(qV)(s)\). Stop when the payoff now is at least the discounted value of waiting.</div>
+</div>
+</div></section>
+
+<section class="step" data-min="5" id="st-5z"><div class="col">
+<div class="shd"><h3>The Snell envelope</h3><span class="mins">5 min</span></div>
+<div class="res"><b>Theorem 10.11 (optimal stopping).</b> Let \(V^*\) be the optimal value of the stopping problem, on \(S\).
+<br>(a) \(V^*\) is the smallest function \(V\) on \(S\) with \(V \ge g\) and \(V \ge \gamma qV\). It is called the <i>Snell envelope</i> of \(g\).
+<br>(b) It is optimal to stop at the first round in which the chain is in \(\{s : V^*(s) = g(s)\}\).</div>
+<details><summary>Proof of Theorem 10.11</summary>
+<p>(a) An excessive \(V\) has \(V(\dagger) \ge \gamma V(\dagger)\), so \(V(\dagger) \ge 0\), and then \(V(s) \ge g(s) + \gamma V(\dagger) \ge g(s)\) and \(V(s) \ge \gamma(qV)(s)\) on \(S\). Conversely, a function on \(S\) with \(V \ge g\) and \(V \ge \gamma qV\), extended by \(V(\dagger) = 0\), is excessive. Since \(V^*(\dagger) = 0\), Proposition 10.10 gives (a).</p>
+<p>(b) Stopping in \(s\) attains the maximum exactly when \(g(s) \ge \gamma(qV^*)(s)\), that is, when \(V^*(s) = g(s)\). So the rule in (b), stopping on ties, is greedy with respect to \(V^*\), and it is optimal by Theorem 10.6(b). □</p></details>
+<div class="qbox mc" data-id="q5c" data-ans="a"><p class="qt"><b>Question.</b> Why can \(V^*\) never lie below \(g\)?</p>
+<div class="opts">
+<button data-k="a">Stopping at once is always allowed.</button>
+<button data-k="b">Because \(\gamma \lt 1\).</button>
+<button data-k="c">Because \(g\) is excessive.</button>
+</div>
+<div class="fb" data-k="b" hidden><b>Not that.</b> The discount makes waiting less valuable, not more.</div>
+<div class="fb" data-k="c" hidden><b>Not in general.</b> \(g\) need not be excessive; if it were, stopping at once would be optimal everywhere.</div>
+<div class="ex" hidden><b>Right.</b> Stopping in the first round gives \(g(s)\), so \(V^*(s) \ge g(s)\). Where waiting is worth more, \(V^*(s) \gt g(s)\), and there it is optimal to continue.</div>
+</div>
+</div></section>
+
+<section class="step" data-min="7" id="st-5w">
+<div class="col"><div class="shd"><h3>A fair random walk</h3><span class="mins">7 min</span></div>
+<p>Let \(S = \{0, 1, \dots, N\}\), and let the chain be a fair random walk that stays put at 0 and at \(N\): \(q(0,0) = q(N,N) = 1\) and \(q(s,s-1) = q(s,s+1) = \frac12\) for \(0 \lt s \lt N\). Let \(g \ge 0\).</p>
+<div class="res"><b>Proposition 10.12 (a fair random walk).</b> Let \(C\) be the smallest concave function on \(S\) with \(C \ge g\), called the <i>concave majorant</i> of \(g\), where concave means \(C(s) \ge \frac12\big(C(s-1) + C(s+1)\big)\) for \(0 \lt s \lt N\). Then the Snell envelope is at most \(C\) for every \(\gamma\), and it increases to \(C\) as \(\gamma \uparrow 1\).</div>
+<details><summary>Proof of Proposition 10.12</summary>
+<p>Write \(V^*_\gamma\) for the Snell envelope with discount factor \(\gamma\), and \(T_\gamma\) for the operator. \(C \ge qC\), with equality at 0 and \(N\), and \(C \ge g \ge 0\), so \(C \ge \gamma qC\); by Theorem 10.11(a), \(V^*_\gamma \le C\). If \(\gamma \le \gamma'\), then \(T_{\gamma'}V^*_\gamma \ge T_\gamma V^*_\gamma = V^*_\gamma\), since \(V^*_\gamma \ge 0\). By monotonicity (Lemma 10.3(a)), \(T_{\gamma'}^kV^*_\gamma \ge V^*_\gamma\) for every \(k\), and letting \(k \to \infty\) gives \(V^*_{\gamma'} \ge V^*_\gamma\). So the limit \(L\) as \(\gamma \uparrow 1\) exists and \(L \le C\). Letting \(\gamma \uparrow 1\) in \(V^*_\gamma \ge g\) and \(V^*_\gamma \ge \gamma qV^*_\gamma\) gives \(L \ge g\) and \(L \ge qL\): \(L\) is concave and above \(g\), so \(L \ge C\). □</p></details>
+<p>So a patient player stops exactly where \(g\) touches its concave majorant. Drag the payoff points in the figure, and move \(\gamma\).</p>
+</div>
+<div class="plate">
+<div><div class="fig" style="min-height:420px"><svg id="stopfig" role="img" aria-label="Payoffs, the Snell envelope and the concave majorant on a line"></svg></div>
+<div class="legend"><span><span class="dot" style="background:var(--pru)"></span>payoff \(g\) (drag the points)</span><span><span class="dot" style="background:var(--car)"></span>Snell envelope \(V^*\)</span><span>dashed: concave majorant \(C\) · shaded: stop</span></div></div>
+<div class="panel">
+<div class="row" style="justify-content:space-between"><label for="sgam">Discount factor</label><span class="gam" id="sgamv">γ = 0.90</span></div>
+<input type="range" id="sgam" min="0.5" max="0.999" step="0.001" value="0.9">
+<div class="row" style="margin:10px 0 14px"><button id="sp-mix">Several peaks</button><button id="sp-top">Reach the top</button><button id="sp-rand">Random</button></div>
+<div class="scroll"><table id="stab"></table></div>
+</div>
+</div>
+<div class="col">
+<div class="qbox mc" data-id="q5d" data-ans="a"><p class="qt"><b>Question.</b> Press “Reach the top”: \(g = 1\) at \(N\) and 0 elsewhere. Move \(\gamma\) close to 1. What does \(V^*\) become?</p>
+<div class="opts">
+<button data-k="a">The straight line \(s/N\): the probability that the walk reaches \(N\) before 0.</button>
+<button data-k="b">The payoff \(g\) itself.</button>
+<button data-k="c">The constant 1.</button>
+</div>
+<div class="fb" data-k="b" hidden><b>Look again.</b> Away from \(N\), waiting is worth something: the walk may still get there.</div>
+<div class="fb" data-k="c" hidden><b>Look at 0.</b> The walk stays at 0 for ever, so nothing more can be won there.</div>
+<div class="ex" hidden><b>Right.</b> The concave majorant of \(g\) is \(s/N\), and a patient player waits until the walk is absorbed: the value is the probability of reaching \(N\) before 0.</div>
+</div>
+<div class="qbox mc" data-id="q5e" data-ans="a"><p class="qt"><b>Question.</b> Press “Several peaks” and lower \(\gamma\). What happens to the set where it is optimal to stop?</p>
+<div class="opts">
+<button data-k="a">It grows: an impatient player stops earlier.</button>
+<button data-k="b">It shrinks.</button>
+<button data-k="c">It does not change.</button>
+</div>
+<div class="fb" data-k="b" hidden><b>Look again.</b> A smaller \(\gamma\) makes waiting less valuable.</div>
+<div class="fb" data-k="c" hidden><b>Try a smaller \(\gamma\).</b> Watch the shaded states.</div>
+<div class="ex" hidden><b>Right.</b> Lowering \(\gamma\) lowers \(V^*\) (the proof above shows that \(V^*_\gamma\) increases with \(\gamma\)), so \(V^* = g\) in more states. With the game likely to end soon, a bird in the hand is worth more.</div>
+</div>
+<div class="took"><b>What this part showed.</b> In optimal stopping, \(V^*\) is the smallest function above the payoff that does not grow, after discounting, along the chain; stop where it meets the payoff. For a fair random walk and \(\gamma\) close to 1, it is the concave majorant.</div>
+</div>
+</section>
+
+<!-- WRAP-UP -->
+
+<h2 id="p5">Check yourself</h2>
+<p class="part">about 5 minutes</p>
+<section class="step" data-min="5" id="st-5a"><div class="col">
+<div id="quiz"></div>
+</div></section>
+
+<section class="step" data-min="0" id="st-5b"><div class="col">
+
+<h2 id="read" style="margin-top:8px">Reading</h2>
+<ul>
+<li>D. Blackwell, “Discounted dynamic programming”, <i>Annals of Mathematical Statistics</i> 36 (1965), 226–235. Optimal stationary policies beyond finite state spaces.</li>
+<li>L. Döring et al., <i>The Mathematics of Reinforcement Learning</i>. The main text for Part II.</li>
+<li>R. A. Howard, <i>Dynamic Programming and Markov Processes</i>, MIT Press, 1960. Policy iteration.</li>
+<li>M. L. Puterman, <i>Markov Decision Processes: Discrete Stochastic Dynamic Programming</i>, Wiley, 1994, Chapter 6. Value iteration and policy iteration.</li>
+</ul>
+
+<!-- OPTIONAL EXTENSION -->
+<div class="opt" id="code">
+<h2 style="margin-top:18px">Optional: reading the code</h2>
+<p class="part">about 15 minutes · not needed for the rest of the course</p>
+<p>Value iteration on the machine fits in a few lines of Python. You will not need to write code in this course, but reading it against the mathematics is a useful skill: each line below is a line of the lecture. Where your browser allows it, Python runs in this page; otherwise Run shows the saved output of each of the four versions.</p>
+<pre class="lst" id="lst"></pre>
+<p class="cap">The code writes <code>p[s][a][s2]</code> for \(P_a(s, s_2)\) and <code>m[s][a]</code> for \(m(s, a)\). States and actions are numbered from 0.</p>
+<div class="qbox mc" data-id="c1" data-ans="b"><p class="qt"><b>Read.</b> Which line computes \(TV\), the Bellman optimality operator of Definition 10.2?</p>
+<div class="opts"><button data-k="a">Line 9</button><button data-k="b">Line 12</button><button data-k="c">Line 16</button><button data-k="d">Line 19</button></div>
+<div class="fb" data-k="a" hidden><b>Close.</b> Line 9 computes one bracket, \(m(s,a) + \gamma\sum_{s'}p_a(s,s')V(s')\). The maximum over actions comes later.</div>
+<div class="fb" data-k="c" hidden><b>Close.</b> Line 16 applies \(T\); it is defined elsewhere.</div>
+<div class="fb" data-k="d" hidden><b>Not quite.</b> Line 19 finds an action attaining the maximum, a greedy action, not the maximum itself.</div>
+<div class="ex" hidden><b>Right.</b> Line 12 takes, in each state, the maximum of the brackets over the actions. Line 19 picks an action attaining it: a policy greedy with respect to the new \(V\).</div>
+</div>
+<div class="qbox mc" data-id="c2" data-ans="b"><p class="qt"><b>Predict, then run.</b> The last column prints \(\|V_k - V_{k-1}\|\). Before running: by at most what factor can it shrink from one step to the next?</p>
+<div class="opts"><button data-k="a">1/4</button><button data-k="b">1/2</button><button data-k="c">It need not shrink at all.</button></div>
+<div class="fb" data-k="a" hidden><b>Too optimistic.</b> Which constant appears in Lemma 10.3(b)?</div>
+<div class="fb" data-k="c" hidden><b>It must.</b> Lemma 10.3(b) bounds \(\|TV_k - TV_{k-1}\|\).</div>
+<div class="ex" hidden><b>Right.</b> \(\|V_{k+1} - V_k\| = \|TV_k - TV_{k-1}\| \le \gamma\|V_k - V_{k-1}\|\), with \(\gamma = 1/2\). Now press Run: from step 3 on, the factor is very close to 1/2.</div>
+</div>
+<div class="row" style="margin:6px 0"><button data-preset="base">Original</button><button data-preset="g02">With gamma = 0.2</button><button data-preset="nog">Version A</button><button data-preset="gs">Version B</button></div>
+<textarea id="code-ed" spellcheck="false" aria-label="Python code"></textarea>
+<div class="row" style="margin-top:8px"><button class="pri" id="code-run">Run</button><span id="code-st" class="cap" aria-live="polite" style="margin:0"></span></div>
+<pre class="out" id="code-out" hidden></pre>
+<div class="qbox mc" data-id="c3" data-ans="a"><p class="qt"><b>Modify.</b> Change line 5 to <code>gamma = 0.2</code> (or press “With gamma = 0.2”) and run. Which policy is greedy at the end?</p>
+<div class="opts"><button data-k="a">Run in both states: never repair.</button><button data-k="b">Run when good, repair when worn.</button></div>
+<div class="fb" data-k="b" hidden><b>Run it.</b> The third column shows the greedy actions in good and in worn.</div>
+<div class="ex" hidden><b>Right.</b> Below \(\gamma = 2/7\), “never repair” is optimal, and the greedy policy of the iterates finds it from the first step. Notice also that the change now shrinks by a factor that approaches 0.2.</div>
+</div>
+<div class="qbox mc" data-id="c4" data-ans="c"><p class="qt"><b>Find the bug.</b> Load Version A and run it. Compare its line 9 with the original. What goes wrong, and which result of the lecture no longer applies?</p>
+<div class="opts"><button data-k="a">Nothing goes wrong; it converges more slowly.</button><button data-k="b">The greedy policy is wrong from the first step.</button><button data-k="c">The values grow without bound: without \(\gamma\), \(T\) is not a contraction.</button></div>
+<div class="fb" data-k="a" hidden><b>Look at the last column.</b> Does the change go to 0?</div>
+<div class="fb" data-k="b" hidden><b>Look at the third column.</b> The greedy policy is still “repair when worn”.</div>
+<div class="ex" hidden><b>Right.</b> Version A drops \(\gamma\), so it iterates with \(\gamma = 1\), and Lemma 10.3(b) gives no contraction. The values grow by about 2/3 per step. This is no accident: 2/3 is the long-run average reward per round of “repair when worn”, which spends 2/3 of its time in good. Without discounting, value iteration measures average reward.</div>
+</div>
+<div class="qbox mc" data-id="c5" data-ans="b"><p class="qt"><b>Is this a bug?</b> Version B updates \(V\) in place: when it computes the new value in worn, it already uses the new value in good. Load it and run it.</p>
+<div class="opts"><button data-k="a">Yes: it converges to the wrong limit.</button><button data-k="b">No: it converges to the same \(V^*\), here even faster.</button><button data-k="c">Yes: it does not converge.</button></div>
+<div class="fb" data-k="a" hidden><b>Compare the limits.</b> Both versions print 1.6 and 0.8.</div>
+<div class="fb" data-k="c" hidden><b>Look at the last column.</b> The change goes to 0.</div>
+<div class="ex" hidden><b>Right.</b> In-place updating applies a different operator, but it has the same fixed point, and it is still a \(\gamma\)-contraction in the norm \(\|\cdot\|\). So it is not a bug: it is a variant, often called Gauss–Seidel value iteration.</div>
+</div>
+</div>
+</div></section>
+
+</main>
+<details class="fbk" id="feedback">
+<summary>Feedback on this page · 1 minute, anonymous</summary>
+<p style="margin-top:4px">This is the first lecture of the course given as a page instead of in the room, so feedback on it is especially useful. Everything is optional. These are the questions of the course feedback form, so your answers go to the same place. Along with them, the page sends which steps you marked as unclear and roughly how long each part took you. It sends nothing else, and no name.</p>
+<fieldset><legend>Compared with the usual lecture format, self-study lectures like this one are</legend><div class="ch">
+<label><input type="radio" name="f-format" value="Worse">Worse</label><label><input type="radio" name="f-format" value="The same">The same</label><label><input type="radio" name="f-format" value="Better">Better</label></div></fieldset>
+<fieldset><legend>The pace of the recent lectures is</legend><div class="ch">
+<label><input type="radio" name="f-pace" value="Too slow">Too slow</label><label><input type="radio" name="f-pace" value="About right">About right</label><label><input type="radio" name="f-pace" value="Too fast">Too fast</label></div></fieldset>
+<fieldset><legend>How many exercises from the latest sheet have you attempted?</legend><div class="ch">
+<label><input type="radio" name="f-ex" value="None">None</label><label><input type="radio" name="f-ex" value="A few">A few</label><label><input type="radio" name="f-ex" value="Most">Most</label></div></fieldset>
+<fieldset><legend><label for="f-text">Any other comments on the course? For example, something on this page that was confusing, or that you would change.</label></legend><textarea id="f-text"></textarea></fieldset>
+<div class="row" style="margin-bottom:16px"><button class="pri" id="f-send">Send feedback</button><span id="f-msg" aria-live="polite"></span></div>
+</details>
+
+<footer>Lecture 10 of 14 · Part II: Markov decision processes and reinforcement learning · Next: Lecture 11 · <a href="https://iyertejas.github.io/course-rl-2026.html" style="color:inherit">Course page</a></footer>
+</div>
+
+<div id="refstore" aria-hidden="true">
+<div data-ref="Definition 9.3" data-old="1"><b>Definition 9.3 and the law of the history.</b> For a start state \(s\) and a policy \(\pi\), the history \(H_t = (S_1, A_1, X_1, \dots, S_t)\) has law
+\[\mathbb P_{\pi,s}(S_1 = s_1, A_1 = a_1, X_1 \in dx_1, \dots, S_t = s_t) = \mathbf 1\{s_1 = s\}\prod_{u=1}^{t-1}\pi_u(a_u,h_u)\,\mu_{s_u,a_u}(dx_u)\,P_{a_u}(s_u,s_{u+1}).\]</div>
+<div data-ref="Definition 9.4" data-old="1"><b>Definition 9.4 (value of a policy).</b> \(V_\pi(s) = \sum_{t\ge1}\gamma^{t-1}\,\mathbb E_{\pi,s}[X_t]\).</div>
+<div data-ref="Definition 9.6" data-old="1"><b>Definition 9.6.</b> For a stationary policy \(\pi\), \(m_\pi(s) = \sum_a\pi(a,s)m(s,a)\) and \(P_\pi(s,s') = \sum_a\pi(a,s)P_a(s,s')\).</div>
+<div data-ref="Theorem 9.8" data-old="1"><b>Theorem 9.8 (Bellman equation).</b> For a stationary policy \(\pi\) and every state \(s\),
+\[V_\pi(s) = \sum_a \pi(a,s)\Big(m(s,a) + \gamma\sum_{s'}P_a(s,s')\,V_\pi(s')\Big), \quad\text{that is,}\quad V_\pi = m_\pi + \gamma P_\pi V_\pi,\]
+where \(m_\pi\) and \(P_\pi\) are as in Definition 9.6.</div>
+<div data-ref="Definition 9.9" data-old="1"><b>Definition 9.9 (Bellman operator).</b> For a stationary policy \(\pi\), \(T_\pi V = m_\pi + \gamma P_\pi V\), that is, \((T_\pi V)(s) = m_\pi(s) + \gamma\sum_{s'}P_\pi(s,s')V(s')\).</div>
+<div data-ref="Lemma 9.10" data-old="1"><b>Lemma 9.10 (contraction).</b> For every stationary policy \(\pi\) and all \(U, V\), \(\|T_\pi U - T_\pi V\| \le \gamma\|U - V\|\), where \(\|V\| = \max_s|V(s)|\).</div>
+<div data-ref="Theorem 9.11" data-old="1"><b>Theorem 9.11 (policy evaluation).</b> Let \(\pi\) be a stationary policy. (i) \(V_\pi\) is the only \(V\) with \(V = T_\pi V\). (ii) For every \(V_0\) and \(k \ge 0\), \(\|T_\pi^kV_0 - V_\pi\| \le \gamma^k\|V_0 - V_\pi\|\). (iii) \(I - \gamma P_\pi\) is invertible, and \(V_\pi = (I - \gamma P_\pi)^{-1}m_\pi\).</div>
+<div data-ref="Definition 10.1"><b>Definition 10.1 (optimal value).</b> \(V^*(s) = \sup_\pi V_\pi(s)\), the supremum over all policies. A policy \(\pi\) is optimal if \(V_\pi(s) = V^*(s)\) for every state \(s\).</div>
+<div data-ref="Definition 10.2"><b>Definition 10.2 (Bellman optimality operator, greedy policies).</b> \((TV)(s) = \max_{a}\big(m(s,a) + \gamma\sum_{s'}P_a(s,s')V(s')\big)\). The equation \(V = TV\) is the Bellman optimality equation. A deterministic stationary policy \(\pi\) is greedy with respect to \(V\) if \(\pi(s)\) attains the maximum in every state \(s\); equivalently, \(T_\pi V = TV\).</div>
+<div data-ref="Lemma 10.3"><b>Lemma 10.3 (monotone contraction).</b> (a) If \(U \le V\), then \(TU \le TV\), and \(T_\pi U \le T_\pi V\) for every stationary \(\pi\). (b) \(\|TU - TV\| \le \gamma\|U - V\|\).</div>
+<div data-ref="Lemma 10.4"><b>Lemma 10.4 (value iteration).</b> \(V = TV\) has exactly one solution \(W\), and \(\|T^kV_0 - W\| \le \gamma^k\|V_0 - W\|\) for every \(V_0\) and \(k \ge 0\).</div>
+<div data-ref="Lemma 10.5"><b>Lemma 10.5.</b> If \(TV \le V\), then \(V_\pi \le V\) for every policy \(\pi\), however it uses the past.</div>
+<div data-ref="Theorem 10.6"><b>Theorem 10.6 (Bellman optimality).</b> Let \(W\) solve \(V = TV\). (a) \(V^* = W\). (b) Every deterministic stationary policy greedy with respect to \(V^*\) is optimal. (c) A deterministic stationary policy \(\pi\) is optimal if and only if it is greedy with respect to \(V_\pi\). (d) \(\|T^kV_0 - V^*\| \le \gamma^k\|V_0 - V^*\|\).</div>
+<div data-ref="Lemma 10.7"><b>Lemma 10.7 (policy improvement).</b> If \(\pi\) is stationary and \(\pi'\) is greedy with respect to \(V_\pi\), then \(V_{\pi'} \ge V_\pi\). If \(V_{\pi'} = V_\pi\), then \(\pi\) is optimal.</div>
+<div data-ref="Remark 10.8"><b>Remark 10.8 (value iteration looks ahead \(k\) rounds).</b> \((T^k0)(s)\) is the largest value of the first \(k\) rounds, \(\sum_{t=1}^k\gamma^{t-1}\mathbb E_{\pi,s}[X_t]\), over all policies \(\pi\). With finitely many rounds the best action depends on the round.</div>
+<div data-ref="Proposition 10.10"><b>Proposition 10.10.</b> \(V\) is excessive if \(TV \le V\). \(V^*\) is excessive, and \(V^* \le V\) for every excessive \(V\).</div>
+<div data-ref="Theorem 10.11"><b>Theorem 10.11 (optimal stopping).</b> (a) The optimal value of the stopping problem is the smallest \(V\) with \(V \ge g\) and \(V \ge \gamma qV\), the Snell envelope of \(g\). (b) It is optimal to stop on first entering \(\{V^* = g\}\).</div>
+<div data-ref="Proposition 10.12"><b>Proposition 10.12.</b> For the fair random walk on \(\{0, \dots, N\}\) and \(g \ge 0\), the Snell envelope increases to the smallest concave function above \(g\) as \(\gamma \uparrow 1\).</div>
+</div>
+<script>
+const PRESETS={"base": {"code": "# The machine: state 0 = good, 1 = worn; action 0 = run, 1 = repair\nm = [[1.0, 0.0], [0.25, 0.0]]          # m[s][a]: mean reward of a in s\np = [[[0.5, 0.5], [1.0, 0.0]],         # p[s][a][s2]: probability of moving\n     [[0.0, 1.0], [1.0, 0.0]]]         #   from s to s2 when a is played\ngamma = 0.5\nnames = [\"run\", \"repair\"]\n\ndef bracket(V, s, a):\n    return m[s][a] + gamma * sum(p[s][a][s2] * V[s2] for s2 in range(2))\n\ndef T(V):\n    return [max(bracket(V, s, a) for a in range(2)) for s in range(2)]\n\nV = [0.0, 0.0]\nfor k in range(1, 21):\n    W = T(V)\n    change = max(abs(W[s] - V[s]) for s in range(2))\n    V = W\n    greedy = [max(range(2), key=lambda a: bracket(V, s, a)) for s in range(2)]\n    print(k, [round(v, 4) for v in V], [names[a] for a in greedy], f\"{change:.1e}\")", "out": "1 [1.0, 0.25] ['run', 'repair'] 1.0e+00\n2 [1.3125, 0.5] ['run', 'repair'] 3.1e-01\n3 [1.4531, 0.6562] ['run', 'repair'] 1.6e-01\n4 [1.5273, 0.7266] ['run', 'repair'] 7.4e-02\n5 [1.5635, 0.7637] ['run', 'repair'] 3.7e-02\n6 [1.5818, 0.7817] ['run', 'repair'] 1.8e-02\n7 [1.5909, 0.7909] ['run', 'repair'] 9.2e-03\n8 [1.5954, 0.7954] ['run', 'repair'] 4.6e-03\n9 [1.5977, 0.7977] ['run', 'repair'] 2.3e-03\n10 [1.5989, 0.7989] ['run', 'repair'] 1.1e-03\n11 [1.5994, 0.7994] ['run', 'repair'] 5.7e-04\n12 [1.5997, 0.7997] ['run', 'repair'] 2.8e-04\n13 [1.5999, 0.7999] ['run', 'repair'] 1.4e-04\n14 [1.5999, 0.7999] ['run', 'repair'] 7.1e-05\n15 [1.6, 0.8] ['run', 'repair'] 3.6e-05\n16 [1.6, 0.8] ['run', 'repair'] 1.8e-05\n17 [1.6, 0.8] ['run', 'repair'] 8.9e-06\n18 [1.6, 0.8] ['run', 'repair'] 4.5e-06\n19 [1.6, 0.8] ['run', 'repair'] 2.2e-06\n20 [1.6, 0.8] ['run', 'repair'] 1.1e-06"}, "g02": {"code": "# The machine: state 0 = good, 1 = worn; action 0 = run, 1 = repair\nm = [[1.0, 0.0], [0.25, 0.0]]          # m[s][a]: mean reward of a in s\np = [[[0.5, 0.5], [1.0, 0.0]],         # p[s][a][s2]: probability of moving\n     [[0.0, 1.0], [1.0, 0.0]]]         #   from s to s2 when a is played\ngamma = 0.2\nnames = [\"run\", \"repair\"]\n\ndef bracket(V, s, a):\n    return m[s][a] + gamma * sum(p[s][a][s2] * V[s2] for s2 in range(2))\n\ndef T(V):\n    return [max(bracket(V, s, a) for a in range(2)) for s in range(2)]\n\nV = [0.0, 0.0]\nfor k in range(1, 21):\n    W = T(V)\n    change = max(abs(W[s] - V[s]) for s in range(2))\n    V = W\n    greedy = [max(range(2), key=lambda a: bracket(V, s, a)) for s in range(2)]\n    print(k, [round(v, 4) for v in V], [names[a] for a in greedy], f\"{change:.1e}\")", "out": "1 [1.0, 0.25] ['run', 'run'] 1.0e+00\n2 [1.125, 0.3] ['run', 'run'] 1.2e-01\n3 [1.1425, 0.31] ['run', 'run'] 1.8e-02\n4 [1.1453, 0.312] ['run', 'run'] 2.8e-03\n5 [1.1457, 0.3124] ['run', 'run'] 4.8e-04\n6 [1.1458, 0.3125] ['run', 'run'] 8.7e-05\n7 [1.1458, 0.3125] ['run', 'run'] 1.7e-05\n8 [1.1458, 0.3125] ['run', 'run'] 3.3e-06\n9 [1.1458, 0.3125] ['run', 'run'] 6.5e-07\n10 [1.1458, 0.3125] ['run', 'run'] 1.3e-07\n11 [1.1458, 0.3125] ['run', 'run'] 2.6e-08\n12 [1.1458, 0.3125] ['run', 'run'] 5.1e-09\n13 [1.1458, 0.3125] ['run', 'run'] 1.0e-09\n14 [1.1458, 0.3125] ['run', 'run'] 2.0e-10\n15 [1.1458, 0.3125] ['run', 'run'] 4.1e-11\n16 [1.1458, 0.3125] ['run', 'run'] 8.2e-12\n17 [1.1458, 0.3125] ['run', 'run'] 1.6e-12\n18 [1.1458, 0.3125] ['run', 'run'] 3.3e-13\n19 [1.1458, 0.3125] ['run', 'run'] 6.6e-14\n20 [1.1458, 0.3125] ['run', 'run'] 1.3e-14"}, "nog": {"code": "# The machine: state 0 = good, 1 = worn; action 0 = run, 1 = repair\nm = [[1.0, 0.0], [0.25, 0.0]]          # m[s][a]: mean reward of a in s\np = [[[0.5, 0.5], [1.0, 0.0]],         # p[s][a][s2]: probability of moving\n     [[0.0, 1.0], [1.0, 0.0]]]         #   from s to s2 when a is played\ngamma = 0.5\nnames = [\"run\", \"repair\"]\n\ndef bracket(V, s, a):\n    return m[s][a] + sum(p[s][a][s2] * V[s2] for s2 in range(2))\n\ndef T(V):\n    return [max(bracket(V, s, a) for a in range(2)) for s in range(2)]\n\nV = [0.0, 0.0]\nfor k in range(1, 21):\n    W = T(V)\n    change = max(abs(W[s] - V[s]) for s in range(2))\n    V = W\n    greedy = [max(range(2), key=lambda a: bracket(V, s, a)) for s in range(2)]\n    print(k, [round(v, 4) for v in V], [names[a] for a in greedy], f\"{change:.1e}\")", "out": "1 [1.0, 0.25] ['run', 'repair'] 1.0e+00\n2 [1.625, 1.0] ['run', 'repair'] 7.5e-01\n3 [2.3125, 1.625] ['run', 'repair'] 6.9e-01\n4 [2.9688, 2.3125] ['run', 'repair'] 6.9e-01\n5 [3.6406, 2.9688] ['run', 'repair'] 6.7e-01\n6 [4.3047, 3.6406] ['run', 'repair'] 6.7e-01\n7 [4.9727, 4.3047] ['run', 'repair'] 6.7e-01\n8 [5.6387, 4.9727] ['run', 'repair'] 6.7e-01\n9 [6.3057, 5.6387] ['run', 'repair'] 6.7e-01\n10 [6.9722, 6.3057] ['run', 'repair'] 6.7e-01\n11 [7.6389, 6.9722] ['run', 'repair'] 6.7e-01\n12 [8.3055, 7.6389] ['run', 'repair'] 6.7e-01\n13 [8.9722, 8.3055] ['run', 'repair'] 6.7e-01\n14 [9.6389, 8.9722] ['run', 'repair'] 6.7e-01\n15 [10.3056, 9.6389] ['run', 'repair'] 6.7e-01\n16 [10.9722, 10.3056] ['run', 'repair'] 6.7e-01\n17 [11.6389, 10.9722] ['run', 'repair'] 6.7e-01\n18 [12.3056, 11.6389] ['run', 'repair'] 6.7e-01\n19 [12.9722, 12.3056] ['run', 'repair'] 6.7e-01\n20 [13.6389, 12.9722] ['run', 'repair'] 6.7e-01"}, "gs": {"code": "# The machine: state 0 = good, 1 = worn; action 0 = run, 1 = repair\nm = [[1.0, 0.0], [0.25, 0.0]]          # m[s][a]: mean reward of a in s\np = [[[0.5, 0.5], [1.0, 0.0]],         # p[s][a][s2]: probability of moving\n     [[0.0, 1.0], [1.0, 0.0]]]         #   from s to s2 when a is played\ngamma = 0.5\nnames = [\"run\", \"repair\"]\n\ndef bracket(V, s, a):\n    return m[s][a] + gamma * sum(p[s][a][s2] * V[s2] for s2 in range(2))\n\ndef T(V):\n    W = list(V)\n    for s in range(2):\n        W[s] = max(bracket(W, s, a) for a in range(2))\n    return W\n\nV = [0.0, 0.0]\nfor k in range(1, 21):\n    W = T(V)\n    change = max(abs(W[s] - V[s]) for s in range(2))\n    V = W\n    greedy = [max(range(2), key=lambda a: bracket(V, s, a)) for s in range(2)]\n    print(k, [round(v, 4) for v in V], [names[a] for a in greedy], f\"{change:.1e}\")", "out": "1 [1.0, 0.5] ['run', 'run'] 1.0e+00\n2 [1.375, 0.6875] ['run', 'repair'] 3.8e-01\n3 [1.5156, 0.7578] ['run', 'repair'] 1.4e-01\n4 [1.5684, 0.7842] ['run', 'repair'] 5.3e-02\n5 [1.5881, 0.7941] ['run', 'repair'] 2.0e-02\n6 [1.5956, 0.7978] ['run', 'repair'] 7.4e-03\n7 [1.5983, 0.7992] ['run', 'repair'] 2.8e-03\n8 [1.5994, 0.7997] ['run', 'repair'] 1.0e-03\n9 [1.5998, 0.7999] ['run', 'repair'] 3.9e-04\n10 [1.5999, 0.8] ['run', 'repair'] 1.5e-04\n11 [1.6, 0.8] ['run', 'repair'] 5.5e-05\n12 [1.6, 0.8] ['run', 'repair'] 2.1e-05\n13 [1.6, 0.8] ['run', 'repair'] 7.7e-06\n14 [1.6, 0.8] ['run', 'repair'] 2.9e-06\n15 [1.6, 0.8] ['run', 'repair'] 1.1e-06\n16 [1.6, 0.8] ['run', 'repair'] 4.1e-07\n17 [1.6, 0.8] ['run', 'repair'] 1.5e-07\n18 [1.6, 0.8] ['run', 'repair'] 5.7e-08\n19 [1.6, 0.8] ['run', 'repair'] 2.2e-08\n20 [1.6, 0.8] ['run', 'repair'] 8.1e-09"}};
+{
+const $=id=>document.getElementById(id);
+const parse=s=>{s=(s||'').trim().replace(',','.');if(!s)return NaN;if(s.includes('/')){const[a,b]=s.split('/').map(Number);return a/b}return Number(s)};
+/* ---------- check yourself ---------- */
+const QS=[
+ ['If V satisfies TV ≤ V, then V_π ≤ V for every policy π, including policies that remember the past.',true,'This is Lemma 10.5, and the policy enters its proof only as the weights of an average.'],
+ ['Value iteration started at V₀ = 0 reaches V* exactly after finitely many steps.',false,'Not in general: with γ = 1/2, every V_k has denominators that are powers of 2, so it never equals V* = (8/5, 4/5). But the greedy policy is optimal from V₁ on.'],
+ ['A deterministic stationary policy that is greedy with respect to its own value is optimal.',true,'This is Theorem 10.6(c). Its value then solves the Bellman optimality equation.'],
+ ['One step of policy improvement can lower the value in some state.',false,'Lemma 10.7 gives V_π′ ≥ V_π in every state.'],
+ ['V* is the largest excessive function.',false,'It is the smallest (Proposition 10.10): every excessive function lies above it.'],
+ ['In an optimal stopping problem, it is optimal to stop as soon as the chain is in a state where V* = g.',true,'This is Theorem 10.11(b): there the payoff now is at least the discounted value of waiting.']
+];
+
+$('quiz').innerHTML=QS.map((q,i)=>`<div class="qbox mc" data-id="cy${i}" data-ans="${q[1]?'t':'f'}"><p class="qt"><b>${i+1}.</b> ${q[0]}</p><div class="opts"><button data-k="t">True</button><button data-k="f">False</button></div><div class="fb" data-k="${q[1]?'f':'t'}" hidden><b>Not quite.</b> Think about it once more.</div><div class="ex" hidden><b>${q[1]?'True.':'False.'}</b> ${q[2]}</div></div>`).join('');
+
+/* ---------- steps, questions and progress ---------- */
+const KEY='apm-l10-parts-v6';
+let st={done:[],open:1,all:false};
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&Array.isArray(r.done))st=r}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const done=new Set(st.done);
+const steps=[...document.querySelectorAll('.step')];
+const qsIn=sec=>[...sec.querySelectorAll('.mc,.num,.rev')].filter(q=>!q.closest('.opt'));
+const stepDone=sec=>qsIn(sec).every(q=>done.has(q.dataset.id));
+const markDone=(q)=>{if(done.has(q.dataset.id))return;done.add(q.dataset.id);st.done=[...done];save();update()};
+const showEx=q=>{const ex=q.querySelector(':scope>.ex');if(ex)ex.hidden=false};
+
+/* multiple choice */
+document.querySelectorAll('.mc').forEach(q=>{
+ let wrong=0;
+ const opts=q.querySelector('.opts');
+ opts.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-k]');if(!b||q.classList.contains('solved'))return;
+  q.querySelectorAll(':scope>.fb').forEach(f=>f.hidden=true);
+  if(b.dataset.k===q.dataset.ans){b.classList.add('right');q.classList.add('solved');showEx(q);markDone(q)}
+  else{b.classList.add('wrong');const f=q.querySelector(`:scope>.fb[data-k="${b.dataset.k}"]`);if(f)f.hidden=false;wrong++;
+   if(wrong>=2&&!q.querySelector('.giveup')){const g=document.createElement('button');g.className='giveup';g.textContent='Show the answer';g.style.marginTop='10px';g.onclick=()=>{q.querySelectorAll(':scope>.fb').forEach(f=>f.hidden=true);q.querySelector(`button[data-k="${q.dataset.ans}"]`).classList.add('right');q.classList.add('solved');showEx(q);g.remove();markDone(q)};q.querySelector('.opts').after(g)}}
+ });
+});
+/* numeric */
+document.querySelectorAll('.num').forEach(q=>{
+ let tries=0;const msg=q.querySelector('.msg');
+ q.querySelector('.chk').onclick=()=>{
+  const ins=[...q.querySelectorAll('input[data-want]')];let ok=0;
+  ins.forEach(el=>{const x=parse(el.value),good=Math.abs(x-(+el.dataset.want))<1e-6;el.style.borderColor=good?'var(--okc)':'var(--car)';if(good)ok++});
+  if(ok===ins.length){msg.innerHTML='<span class="ok">Correct.</span>';showEx(q);markDone(q);return}
+  tries++;msg.innerHTML=`<span class="no">${ins.length>1?ok+' of '+ins.length+' correct.':'Not yet.'}</span> ${ins.length>1?'Compute both brackets and take the larger.':'Try again.'}`;
+  if(tries>=2&&!q.querySelector('.giveup')){const g=document.createElement('button');g.className='giveup';g.textContent='Show the answer';g.onclick=()=>{ins.forEach(el=>{const w=+el.dataset.want;el.value=fracStr(w);el.style.borderColor='var(--okc)'});msg.textContent='';showEx(q);g.remove();markDone(q)};msg.after(g)}
+ };
+ q.querySelectorAll('input').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')q.querySelector('.chk').click()}));
+});
+/* reveal */
+document.querySelectorAll('.rev').forEach(q=>{const b=q.querySelector('.go');b.onclick=()=>{showEx(q);b.hidden=true;markDone(q)}});
+
+const fracStr=x=>{for(let d=1;d<=64;d++){const n=Math.round(x*d);if(Math.abs(n/d-x)<1e-9)return d===1?String(n):n+'/'+d}return String(x)};
+
+/* parts: a whole part opens at once */
+const partOf=new Map();{let p=0,lastH=null;steps.forEach(sec=>{let h=sec.previousElementSibling;while(h&&h.tagName!=='H2'&&!h.classList.contains('step'))h=h.previousElementSibling;if(h&&h.tagName==='H2'&&h!==lastH){p++;lastH=h}partOf.set(sec,Math.max(p,1))})}
+const nParts=Math.max(...partOf.values());
+const stepsIn=p=>steps.filter(s=>partOf.get(s)===p);
+const partDone=p=>stepsIn(p).every(stepDone);
+for(let p=1;p<nParts;p++){const ss=stepsIn(p),last=ss[ss.length-1];
+ const b=document.createElement('button');b.className='pri cont';b.textContent='Continue to the next part';b.hidden=true;
+ b.onclick=()=>{st.open=Math.max(st.open,p+1);save();update();const nx=stepsIn(p+1)[0];let h=nx.previousElementSibling;while(h&&h.tagName!=='H2')h=h.previousElementSibling;(h||nx).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
+ (last.querySelector('.col:last-of-type')||last).appendChild(b);last._cont=b}
+const counted=steps.filter(s=>+s.dataset.min>0);
+const totalMin=steps.reduce((a,s)=>a+(+s.dataset.min||0),0);
+function update(){
+ steps.forEach(sec=>{const p=partOf.get(sec),open=st.all||p<=st.open;sec.classList.toggle('locked',!open);
+  if(sec._cont)sec._cont.hidden=!(partDone(p)&&!st.all&&p===st.open)});
+ document.querySelectorAll('h2[id^=p],p.part,.where').forEach(h=>{let n=h.nextElementSibling;while(n&&!n.classList.contains('step'))n=n.nextElementSibling;h.hidden=!!(n&&n.classList.contains('locked'))});
+ const ndone=counted.filter(stepDone).length;
+ const left=steps.filter(s=>!stepDone(s)).reduce((a,s)=>a+(+s.dataset.min||0),0);
+ $('pfill').style.width=(100*(totalMin-left)/totalMin).toFixed(1)+'%';
+ $('ptxt').textContent=`${ndone}/${counted.length} steps · ${left} min left`;
+ $('openall').textContent=st.all?'Part by part':'All parts';
+}
+$('openall').onclick=()=>{st.all=!st.all;save();update()};
+/* restore answered questions */
+document.querySelectorAll('.mc,.num,.rev').forEach(q=>{if(done.has(q.dataset.id)){showEx(q);q.classList.add('solved');const a=q.dataset.ans&&q.querySelector(`button[data-k="${q.dataset.ans}"]`);if(a)a.classList.add('right');q.querySelectorAll('input[data-want]').forEach(el=>{el.value=fracStr(+el.dataset.want)});const go=q.querySelector('.go');if(go)go.hidden=true}});
+/* keep st.open consistent with completed parts */
+for(let p=1;p<nParts;p++){if(p<st.open&&!partDone(p)){st.open=p;break}}
+update();
+
+/* ---------- the machine ---------- */
+const M=[[1,0],[0.25,0]];
+const P=[[[0.5,0.5],[1,0]],[[0,1],[1,0]]];
+const AN=['run','repair'];
+const POLS=[{n:'never repair',s:'never repair',p:[0,0]},{n:'repair when worn',s:'repair when worn',p:[0,1]},{n:'always repair',s:'always repair',p:[1,1]},{n:'repair when good, run when worn',s:'repair good only',p:[1,0]}];
+let g=0.5,V0=[0,0],its=[[0,0]],timer=null,piCur=null;
+const br=(V,s,a,gg=g)=>M[s][a]+gg*(P[s][a][0]*V[0]+P[s][a][1]*V[1]);
+const T=(V,gg=g)=>[0,1].map(s=>Math.max(br(V,s,0,gg),br(V,s,1,gg)));
+const evalPol=(pol,gg=g)=>{const a=[[1-gg*P[0][pol[0]][0],-gg*P[0][pol[0]][1]],[-gg*P[1][pol[1]][0],1-gg*P[1][pol[1]][1]]];const b=[M[0][pol[0]],M[1][pol[1]]];const d=a[0][0]*a[1][1]-a[0][1]*a[1][0];return[(b[0]*a[1][1]-a[0][1]*b[1])/d,(a[0][0]*b[1]-a[1][0]*b[0])/d]};
+const vstarAt=gg=>{const vs=POLS.map(q=>evalPol(q.p,gg));return[Math.max(...vs.map(v=>v[0])),Math.max(...vs.map(v=>v[1]))]};
+const vstar=()=>{const vs=POLS.map(q=>evalPol(q.p));return[Math.max(...vs.map(v=>v[0])),Math.max(...vs.map(v=>v[1]))]};
+const nrm=(U,V)=>Math.max(Math.abs(U[0]-V[0]),Math.abs(U[1]-V[1]));
+const fr=x=>{if(Math.abs(x)<1e-12)return'0';for(let q=1;q<=4096;q++){const p=Math.round(x*q);if(Math.abs(x-p/q)<1e-9*Math.max(1,Math.abs(x)))return q===1?String(p):p+'/'+q}return x.toFixed(4)};
+const fmt=x=>{const f=fr(x);return f.includes('/')&&f.length>9?x.toFixed(4):f};
+const greedyAct=(V,s)=>br(V,s,1)>br(V,s,0)+1e-12?1:0;
+
+const svg=$('plane');
+const draw=()=>{
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const R=1/(1-g),vs=vstar();
+ let lo=-0.12*R,hi=1.12*R;
+ for(const v of its){lo=Math.min(lo,v[0],v[1]);hi=Math.max(hi,v[0],v[1])}
+ const ml=W<520?40:56,mb=44,mt=16,mr=W<520?14:24;
+ const sz=Math.min(W-ml-mr,H-mt-mb);
+ const ox=ml+(W-ml-mr-sz)/2,oy=mt;
+ const X=x=>ox+(x-lo)/(hi-lo)*sz,Y=y=>oy+sz-(y-lo)/(hi-lo)*sz;
+ svg._inv=(px,py)=>[lo+(px-ox)/sz*(hi-lo),lo+(oy+sz-py)/sz*(hi-lo)];
+ const step=[0.25,0.5,1,2,5,10,20,50].find(s=>(hi-lo)/s<=(W<520?5:8))||100;
+ let o='';
+ for(let t=Math.ceil(lo/step)*step;t<=hi;t+=step){const tt=+t.toFixed(6);o+=`<line x1="${X(tt)}" x2="${X(tt)}" y1="${oy}" y2="${oy+sz}" stroke="var(--rule)"/><line y1="${Y(tt)}" y2="${Y(tt)}" x1="${ox}" x2="${ox+sz}" stroke="var(--rule)"/><text x="${X(tt)}" y="${oy+sz+18}" text-anchor="middle" font-size="13" fill="var(--soft)">${tt}</text><text x="${ox-8}" y="${Y(tt)+4}" text-anchor="end" font-size="13" fill="var(--soft)">${tt}</text>`}
+ o+=`<rect x="${ox}" y="${oy}" width="${sz}" height="${sz}" fill="none" stroke="var(--soft)"/>`;
+ o+=`<rect x="${X(lo)}" y="${Y(vs[1])}" width="${Math.max(0,X(vs[0])-X(lo))}" height="${Math.max(0,Y(lo)-Y(vs[1]))}" fill="var(--pru)" opacity=".09"/>`;
+ const k=its.length-1,r=Math.pow(g,k)*nrm(V0,vs);
+ if(r>1e-9)o+=`<rect x="${X(vs[0]-r)}" y="${Y(vs[1]+r)}" width="${X(vs[0]+r)-X(vs[0]-r)}" height="${Y(vs[1]-r)-Y(vs[1]+r)}" fill="none" stroke="var(--car)" stroke-dasharray="6 5" stroke-width="1.5"/>`;
+ o+=`<text x="${ox+sz/2}" y="${oy+sz+38}" text-anchor="middle" font-size="14" fill="var(--ink)">V(good)</text><text transform="translate(${ox-(W<520?30:42)},${oy+sz/2}) rotate(-90)" text-anchor="middle" font-size="14" fill="var(--ink)">V(worn)</text>`;
+ const placed=[];
+ const lab=(x,y,t,c,w)=>{const tw=t.length*7.6;let px=X(x)+10,an='start';if(px+tw>ox+sz){px=X(x)-10;an='end'}let x0=an==='start'?px:px-tw,py=Y(y)+5;for(let n=0;n<6;n++){const hit=placed.some(b=>x0<b[1]&&x0+tw>b[0]&&Math.abs(py-b[2])<17);if(!hit)break;py+=18}placed.push([x0,x0+tw,py]);return`<text x="${px}" y="${py}" text-anchor="${an}" font-size="14" font-weight="${w||400}" fill="${c}">${t}</text>`};
+ const opt=POLS.map(q=>evalPol(q.p));
+ let labs='';
+ opt.forEach((v,i)=>{const isOpt=nrm(v,vs)<1e-9;const ring=piCur!==null&&POLS[piCur].p.join()===POLS[i].p.join();o+=`<circle cx="${X(v[0])}" cy="${Y(v[1])}" r="${isOpt?8:6}" fill="${isOpt?'var(--car)':'var(--pru)'}"/>`;if(ring)o+=`<circle cx="${X(v[0])}" cy="${Y(v[1])}" r="13" fill="none" stroke="var(--ink)" stroke-width="2"/>`;labs+=lab(v[0],v[1],isOpt?'V* = '+POLS[i].s:POLS[i].s,isOpt?'var(--car)':'var(--pru)',isOpt?700:400)});
+ o+=`<polyline points="${its.map(v=>X(v[0])+','+Y(v[1])).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+ its.forEach((v,i)=>{o+=`<circle cx="${X(v[0])}" cy="${Y(v[1])}" r="${i===k?5.5:3}" fill="${i===k?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.5"/>`});
+ const c=its[k];labs+=lab(c[0],c[1],'V'+(k<10?['₀','₁','₂','₃','₄','₅','₆','₇','₈','₉'][k]:'_'+k),'var(--ink)',700);
+ svg.innerHTML=o+labs;
+};
+new ResizeObserver(draw).observe(svg);
+const table=()=>{
+ const vs=vstar(),k=its.length-1,c=its[k];
+ let b='<table><tr><th>at V<sub>'+k+'</sub></th><th>run</th><th>repair</th><th>(TV)(s)</th></tr>';
+ ['good','worn'].forEach((n,s)=>{const r0=br(c,s,0),r1=br(c,s,1),a=greedyAct(c,s);b+=`<tr><td>${n}</td><td class="${a===0?'hi':''}">${fmt(r0)}</td><td class="${a===1?'hi':''}">${fmt(r1)}</td><td>${fmt(Math.max(r0,r1))}</td></tr>`});
+ $('brk').innerHTML=b+'</table>';
+ let t='<tr><th>k</th><th>good</th><th>worn</th><th>greedy</th><th>error</th><th>γ<sup>k</sup>·‖V₀−V*‖</th></tr>';
+ const e0=nrm(V0,vs);
+ its.forEach((v,i)=>{t+=`<tr><td>${i}</td><td>${fmt(v[0])}</td><td>${fmt(v[1])}</td><td>${AN[greedyAct(v,0)]} / ${AN[greedyAct(v,1)]}</td><td>${nrm(v,vs).toFixed(4)}</td><td>${(Math.pow(g,i)*e0).toFixed(4)}</td></tr>`});
+ $('its').innerHTML=t;const sc=$('its').parentElement;sc.scrollTop=sc.scrollHeight;
+};
+const refresh=()=>{draw();table()};
+const doStep=()=>{its.push(T(its[its.length-1]));refresh()};
+const stop=()=>{if(timer){clearInterval(timer);timer=null}};
+$('step').onclick=()=>{stop();doStep()};
+$('run').onclick=()=>{stop();let n=0;if(matchMedia('(prefers-reduced-motion: reduce)').matches){for(let i=0;i<20;i++)its.push(T(its[its.length-1]));refresh();return}timer=setInterval(()=>{doStep();if(++n>=20)stop()},140)};
+$('reset').onclick=()=>{stop();its=[V0.slice()];refresh()};
+const setG=v=>{g=+v;$('gam').value=g;$('gamv').textContent='γ = '+g.toFixed(2);stop();its=[V0.slice()];refresh()};
+$('gam').oninput=e=>setG(e.target.value);
+$('half').onclick=()=>setG(0.5);
+svg.addEventListener('click',e=>{if(!svg._inv)return;const r=svg.getBoundingClientRect();const v=svg._inv(e.clientX-r.left,e.clientY-r.top);const q=x=>Math.round(x*20)/20;V0=[q(v[0]),q(v[1])];stop();its=[V0.slice()];refresh()});
+
+
+
+/* policy iteration */
+$('pist').innerHTML=POLS.map((q,i)=>`<option value="${i}" ${i===0?'selected':''}>${q.n}</option>`).join('');
+let piHist=[];
+const piRender=()=>{
+ let t='<tr><th>i</th><th>policy</th><th>V(good)</th><th>V(worn)</th></tr>';
+ piHist.forEach((i,j)=>{const v=evalPol(POLS[i].p,0.5);t+=`<tr><td>${j}</td><td>${POLS[i].n}</td><td>${fmt(v[0])}</td><td>${fmt(v[1])}</td></tr>`});
+ $('pitab').innerHTML=t;piCur=piHist.length?piHist[piHist.length-1]:null;draw();
+};
+const piReset=()=>{piHist=[+$('pist').value];$('pimsg').textContent='Press Improve: each step plays, in every state, an action greedy with respect to the current value, keeping the current action on ties.';piRender()};
+$('pistep').onclick=()=>{
+ const cur=POLS[piHist[piHist.length-1]].p,V=evalPol(cur,0.5);
+ const nx=[0,1].map(s=>{const b0=br(V,s,0,0.5),b1=br(V,s,1,0.5),m=Math.max(b0,b1);return Math.abs([b0,b1][cur[s]]-m)<1e-12?cur[s]:(b1>b0?1:0)});
+ const j=POLS.findIndex(q=>q.p.join()===nx.join());
+ if(nx.join()===cur.join()){$('pimsg').textContent='The greedy policy is the current one, so it is greedy with respect to its own value: optimal, by Theorem 10.6(c). Policy iteration stops.';return}
+ piHist.push(j);$('pimsg').textContent='The value did not decrease in either state (Lemma 10.7).';piRender();
+};
+$('pist').onchange=piReset;$('pireset').onclick=piReset;
+piReset();refresh();
+
+/* ---------- code extension ---------- */
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+$('lst').innerHTML=PRESETS.base.code.split('\n').map((l,i)=>`<span class="ln">${i+1}</span>${esc(l)}`).join('\n');
+const ed=$('code-ed');ed.value=PRESETS.base.code;
+document.querySelectorAll('button[data-preset]').forEach(b=>b.onclick=()=>{ed.value=PRESETS[b.dataset.preset].code;$('code-out').hidden=true;$('code-st').textContent=b.dataset.preset==='base'?'':b.textContent+' loaded.'});
+ed.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const s=ed.selectionStart;ed.setRangeText('    ',s,ed.selectionEnd,'end')}});
+let pyP=null,pyFailed=false;
+const loadPy=()=>{if(!pyP)pyP=new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('timeout')),12000);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/pyodide@0.26.4/pyodide.js';sc.onload=()=>{try{loadPyodide({indexURL:'https://cdn.jsdelivr.net/npm/pyodide@0.26.4/'}).then(p=>{clearTimeout(t);res(p)},e=>{clearTimeout(t);rej(e)})}catch(e){clearTimeout(t);rej(e)}};sc.onerror=e=>{clearTimeout(t);rej(e)};document.head.appendChild(sc)}).catch(e=>{pyP=Promise.reject(e);pyP.catch(()=>{});throw e});return pyP};
+const norm=s=>s.replace(/\r/g,'').split('\n').map(l=>l.replace(/\s+$/,'')).join('\n').trim();
+$('code-run').onclick=async()=>{
+ const out=$('code-out'),stt=$('code-st'),code=ed.value;
+ stt.textContent=pyFailed?'':'Loading Python (up to 12 seconds)…';out.hidden=true;
+ try{
+  const py=await loadPy();stt.textContent='Running…';
+  let buf=[];py.setStdout({batched:s=>buf.push(s)});py.setStderr({batched:s=>buf.push(s)});
+  try{await py.runPythonAsync(code)}catch(err){buf.push(String(err.message||err))}
+  out.textContent=buf.join('\n');out.hidden=false;stt.textContent='';
+ }catch(e){
+  pyFailed=true;
+  const hit=Object.values(PRESETS).find(p=>norm(p.code)===norm(code));
+  if(hit){out.textContent=hit.out;out.hidden=false;stt.textContent='Python could not run in this browser, so this is the saved output of this version.'}
+  else{stt.textContent='Python could not run in this browser, so only the four versions above can be shown. Load one with the buttons above.'}
+ }
+};
+
+
+/* ---------- feedback ---------- */
+/* Fill in from the Google Form's pre-filled link: action = .../formResponse, and the entry ids. */
+const FORM={action:'https://docs.google.com/forms/d/e/1FAIpQLSfMSDs15Bc9RIFHGv4yN9TlfjtNM85ZMeCV4x-AfCM7Tiv_Cg/formResponse',fields:{format:'entry.209308662',pace:'entry.435736318',ex:'entry.1104336441',comment:'entry.214049922'}};
+const FKEY='apm-l10-fb-v2';
+let fb={clear:{},opened:{},doneAt:{},sent:false};
+try{const r=JSON.parse(localStorage.getItem(FKEY)||'null');if(r&&r.clear)fb=r}catch(e){}
+const fsave=()=>{try{localStorage.setItem(FKEY,JSON.stringify(fb))}catch(e){}};
+steps.forEach(sec=>{
+ if(!(+sec.dataset.min>0))return;
+ const h=sec.querySelector('h3')||sec.querySelector('h2');const title=h?h.textContent.trim():sec.id;
+ const d=document.createElement('div');d.className='clear';
+ d.innerHTML='<span>Was this step clear?</span><button data-v="yes">Yes</button><button data-v="no">Not really</button>';
+ const set=v=>{d.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false'))};
+ set(fb.clear[sec.id]?fb.clear[sec.id].v:'');
+ d.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;fb.clear[sec.id]={v:b.dataset.v,t:title};fsave();set(b.dataset.v)});
+ const anchor=sec._cont;(anchor?anchor.parentNode:(sec.querySelector('.col:last-of-type')||sec)).insertBefore(d,anchor||null);
+});
+const stamp=()=>{const now=Date.now();steps.forEach(sec=>{if(!sec.classList.contains('locked')&&!fb.opened[sec.id])fb.opened[sec.id]=now;if(stepDone(sec)&&!fb.doneAt[sec.id])fb.doneAt[sec.id]=now});fsave()};
+const _upd=update;update=function(){_upd();stamp();if(stepDone($('st-5a'))&&!fb.sent&&!fb.autoOpened){fb.autoOpened=true;fsave();$('feedback').open=true}};
+stamp();
+const minutesByPart=()=>{const parts={};steps.forEach(sec=>{const o=fb.opened[sec.id],c=fb.doneAt[sec.id];if(!o||!c||!(+sec.dataset.min>0))return;let h=sec.previousElementSibling;while(h&&!(h.tagName==='H2'))h=h.previousElementSibling;const p=h?h.textContent.split('.')[0].trim():'?';parts[p]=(parts[p]||0)+Math.min(30,Math.max(0,(c-o)/60000))});return Object.entries(parts).map(([p,m])=>(isNaN(+p)?p:'Part '+p)+': '+Math.round(m)+' min').join('; ')};
+$('fbjump').onclick=()=>{const f=$('feedback');f.open=true;f.scrollIntoView({block:'start'})};
+$('f-send').onclick=async()=>{
+ const val=n=>{const x=document.querySelector(`input[name="${n}"]:checked`);return x?x.value:''};
+ const unclear=Object.values(fb.clear).filter(c=>c.v==='no').map(c=>c.t).join('; ');
+ const text=$('f-text').value.trim();
+ const comment=['[Lecture 10 page]',text,'Steps marked unclear: '+(unclear||'none'),'Time per part: '+(minutesByPart()||'not measured')].filter(Boolean).join('\n');
+ const data={format:val('f-format'),pace:val('f-pace'),ex:val('f-ex'),comment};
+ const msg=$('f-msg');
+ if(!data.format&&!data.pace&&!data.ex&&!text&&!unclear){msg.innerHTML='<span class="no">Nothing to send yet.</span>';return}
+ const body=new URLSearchParams();for(const k in FORM.fields)if(FORM.fields[k]&&data[k])body.append(FORM.fields[k],data[k]);
+ try{await fetch(FORM.action,{method:'POST',mode:'no-cors',body});fb.sent=true;fsave();msg.innerHTML='<span class="ok">Thank you, it was sent.</span>';$('f-send').disabled=true}
+ catch(e){msg.innerHTML='<span class="no">It could not be sent from here.</span> Please use the course feedback form on ISIS instead.'}
+};
+
+
+
+/* ---------- optimal stopping figure ---------- */
+{
+const NS=10;let sg=0.9,gv=[0,1,3,2,1,2.5,4,2,1,3,0];
+const PRE={mix:[0,1,3,2,1,2.5,4,2,1,3,0],top:[0,0,0,0,0,0,0,0,0,0,1]};
+const snell=(g,gam)=>{let V=g.slice();for(let it=0;it<200000;it++){let d=0;const W=V.map((v,s)=>{const c=(s===0||s===NS)?V[s]:(V[s-1]+V[s+1])/2;const w=Math.max(g[s],gam*c);d=Math.max(d,Math.abs(w-v));return w});V=W;if(d<1e-12)break}return V};
+const hull=g=>{const st=[];for(let s=0;s<=NS;s++){while(st.length>=2){const [a,b]=[st[st.length-2],st[st.length-1]];if((g[b]-g[a])*(s-a)<=(g[s]-g[a])*(b-a))st.pop();else break}st.push(s)}const C=new Array(NS+1);for(let i=0;i<st.length-1;i++){const a=st[i],b=st[i+1];for(let s=a;s<=b;s++)C[s]=g[a]+(g[b]-g[a])*(s-a)/(b-a)}return C};
+const fig=$('stopfig');let geo=null,drag=-1;
+const drawS=()=>{const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
+ const V=snell(gv,sg),C=hull(gv),top=Math.max(1,...gv)*1.15;
+ const ml=40,mr=14,mt=14,mb=36,X=s=>ml+(W-ml-mr)*s/NS,Y=y=>mt+(H-mt-mb)*(1-y/top);geo={X,Y,ml,mr,mt,mb,W,H,top};
+ let o='';for(let k=0;k<=4;k++){const y=top*k/4;o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--rule)"/><text x="${ml-6}" y="${Y(y)+4}" text-anchor="end" font-size="12" fill="var(--soft)">${y.toFixed(1)}</text>`}
+ for(let s=0;s<=NS;s++){if(Math.abs(V[s]-gv[s])<1e-9)o+=`<rect x="${X(s)-(W-ml-mr)/NS/2}" y="${mt}" width="${(W-ml-mr)/NS}" height="${H-mt-mb}" fill="var(--car)" opacity=".08"/>`;o+=`<text x="${X(s)}" y="${H-mb+18}" text-anchor="middle" font-size="12" fill="var(--soft)">${s}</text>`}
+ o+=`<polyline points="${C.map((c,s)=>X(s)+','+Y(c)).join(' ')}" fill="none" stroke="var(--ink)" stroke-dasharray="5 5" stroke-width="1.5"/>`;
+ o+=`<polyline points="${V.map((v,s)=>X(s)+','+Y(v)).join(' ')}" fill="none" stroke="var(--car)" stroke-width="2.5"/>`;
+ for(let s=0;s<=NS;s++){o+=`<line x1="${X(s)}" x2="${X(s)}" y1="${Y(0)}" y2="${Y(gv[s])}" stroke="var(--pru)" stroke-width="2"/><circle cx="${X(s)}" cy="${Y(gv[s])}" r="8" fill="var(--pru)" stroke="var(--bg)" stroke-width="2" style="cursor:ns-resize"/>`}
+ fig.innerHTML=o;
+ let t='<tr><th>s</th>'+gv.map((_,s)=>`<th>${s}</th>`).join('')+'</tr><tr><td>g</td>'+gv.map(v=>`<td>${v.toFixed(2)}</td>`).join('')+'</tr><tr><td>V*</td>'+V.map((v,s)=>`<td class="${Math.abs(v-gv[s])<1e-9?'hi':''}">${v.toFixed(2)}</td>`).join('')+'</tr>';
+ $('stab').innerHTML=t;};
+new ResizeObserver(drawS).observe(fig);
+const pick=e=>{const r=fig.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;if(!geo)return null;const s=Math.round((x-geo.ml)/((geo.W-geo.ml-geo.mr)/NS));if(s<0||s>NS)return null;const val=Math.max(0,Math.min(6,geo.top*(1-(y-geo.mt)/(geo.H-geo.mt-geo.mb))));return [s,Math.round(val*4)/4]};
+fig.style.touchAction='none';
+fig.addEventListener('pointerdown',e=>{const p=pick(e);if(!p)return;drag=p[0];gv[drag]=p[1];fig.setPointerCapture(e.pointerId);drawS()});
+fig.addEventListener('pointermove',e=>{if(drag<0)return;const p=pick(e);if(!p)return;gv[drag]=p[1];drawS()});
+fig.addEventListener('pointerup',()=>{drag=-1});
+$('sgam').oninput=e=>{sg=+e.target.value;$('sgamv').textContent='γ = '+(sg>=0.99?sg.toFixed(3):sg.toFixed(2));drawS()};
+$('sp-mix').onclick=()=>{gv=PRE.mix.slice();drawS()};
+$('sp-top').onclick=()=>{gv=PRE.top.slice();drawS()};
+$('sp-rand').onclick=()=>{gv=gv.map(()=>Math.round(Math.random()*16)/4);drawS()};
+}
+/* ---------- references, results sheet, map ---------- */
+const REF={};document.querySelectorAll('#refstore [data-ref]').forEach(d=>REF[d.dataset.ref]=d);
+const ORDER=Object.keys(REF);
+let sheet=null;
+const closeSheet=()=>{if(sheet){sheet.remove();sheet=null}};
+const openSheet=(title,keys)=>{
+ closeSheet();sheet=document.createElement('div');sheet.className='sheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label',title);
+ const h=document.createElement('div');h.className='shead';const t=document.createElement('b');t.textContent=title;const c=document.createElement('button');c.textContent='Close';c.onclick=closeSheet;h.append(t,c);sheet.append(h);
+ keys.forEach(k=>{const it=document.createElement('div');const old=!!REF[k].dataset.old;it.className='item'+(old?' old':'');const tg=document.createElement('span');tg.className='tag'+(old?' old':'');tg.textContent=old?'Lecture 9':'Lecture 10';it.append(tg);REF[k].childNodes.forEach(n=>it.append(n.cloneNode(true)));sheet.append(it)});
+ document.body.append(sheet);c.focus();
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.addEventListener('click',e=>{if(sheet&&!sheet.contains(e.target)&&!e.target.closest('button.ref,#resbtn'))closeSheet()});
+$('resbtn').onclick=()=>openSheet('Results so far',ORDER);
+const RX=/(Definition|Lemma|Theorem|Remark|Proposition) (9|10)\.(\d+)(\((?:[a-d]|i{1,3})\))?|\(9\.1\)/g;
+const skip=n=>{for(let e=n.parentElement;e;e=e.parentElement){if(/^(BUTTON|TEXTAREA|PRE|SELECT|OPTION|SCRIPT|STYLE|SUMMARY)$/.test(e.tagName)||e.id==='refstore')return true;if(e.tagName==='B'&&e.parentElement&&e.parentElement.classList.contains('res')&&e===e.parentElement.firstElementChild)return true}return false};
+const roots=[...document.querySelectorAll('main, #map, header .lead')];
+roots.forEach(root=>{
+ const RXT=new RegExp(RX.source);const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];let n;while((n=w.nextNode()))if(RXT.test(n.nodeValue)&&!skip(n))nodes.push(n);
+ nodes.forEach(node=>{const txt=node.nodeValue;RX.lastIndex=0;let m,last=0;const frag=document.createDocumentFragment();let any=false;
+  while((m=RX.exec(txt))){const key=m[0]==='(9.1)'?'(9.1)':`${m[1]} ${m[2]}.${m[3]}`;if(!REF[key])continue;any=true;
+   frag.append(txt.slice(last,m.index));const b=document.createElement('button');b.className='ref';b.type='button';const lab=m[0];b.textContent=lab;b.onclick=e=>{e.stopPropagation();openSheet(lab,[key])};frag.append(b);last=m.index+m[0].length}
+  if(!any)return;frag.append(txt.slice(last));node.replaceWith(frag)});
+});
+const markMap=()=>{const first=counted.find(s=>!stepDone(s));let part=null;if(first){let h=first.previousElementSibling;while(h&&h.tagName!=='H2')h=h.previousElementSibling;part=h&&h.dataset.part}
+ document.querySelectorAll('#map li').forEach(li=>li.classList.toggle('here',li.dataset.part===part))};
+const _upd2=update;update=function(){_upd2();markMap()};markMap();
+/* ---------- lecturer review (owner only, inside Claude) ---------- */
+(async()=>{
+ if(!window.claude||typeof window.claude.use!=='function')return;
+ let db=null,user=null;
+ try{[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')])}catch(e){return}
+ if(!db||!user)return;
+ let own=false;try{own=await user.isOwner()}catch(e){}
+ if(!own)return;
+ const col=db.collection('review');
+ const tog=$('rvtoggle');tog.hidden=false;
+ const setMode=on=>{document.body.classList.toggle('review',on);tog.textContent=on?'Review on':'Review';tog.classList.toggle('pri',on);try{localStorage.setItem('apm-l10-review',on?'1':'')}catch(e){}};
+ tog.onclick=()=>setMode(!document.body.classList.contains('review'));
+ let saved='';try{saved=localStorage.getItem('apm-l10-review')||''}catch(e){}
+ setMode(!!saved);
+ const labelOf=el=>{const sec=el.closest('.step');const h=sec&&sec.querySelector('h3,h2');let l=h?h.textContent.trim():'';if(el.classList.contains('qbox')){const q=el.querySelector('.qt');if(q)l+=' › '+q.textContent.trim().slice(0,80)}return l||el.id||'page'};
+ const lists={};
+ const attach=(el,target)=>{
+  const wrap=document.createElement('div');wrap.className='rv';
+  const list=document.createElement('div');lists[target]=list;
+  const b=document.createElement('button');b.className='rvbtn';b.textContent='Comment';
+  wrap.append(list,b);
+  b.onclick=()=>{
+   if(wrap.querySelector('.rvbox'))return;
+   const sel=String(window.getSelection?window.getSelection():'').trim();
+   const inside=sel&&el.contains(window.getSelection().anchorNode);
+   const box=document.createElement('div');box.className='rvbox';
+   if(inside){const q=document.createElement('p');q.className='rvq';q.textContent='“'+sel.slice(0,300)+'”';box.append(q)}
+   const ta=document.createElement('textarea');ta.setAttribute('aria-label','Your comment');
+   const row=document.createElement('div');row.className='row';row.style.marginTop='8px';
+   const sv=document.createElement('button');sv.className='pri';sv.textContent='Save';
+   const cc=document.createElement('button');cc.textContent='Cancel';
+   const st=document.createElement('span');st.className='cap';st.style.margin='0';
+   row.append(sv,cc,st);box.append(ta,row);wrap.insertBefore(box,b);ta.focus();
+   cc.onclick=()=>box.remove();
+   sv.onclick=async()=>{const text=ta.value.trim();if(!text){box.remove();return}
+    sv.disabled=true;st.textContent='Saving…';
+    try{await col.add({target,label:labelOf(el),quote:inside?sel.slice(0,300):'',text,at:new Date().toISOString()});box.remove()}
+    catch(e){sv.disabled=false;st.textContent='Could not save ('+(e&&e.code||'error')+').'}};
+  };
+  if(el.classList.contains('qbox'))el.after(wrap);else el.appendChild(wrap);
+ };
+ attach(document.querySelector('header'),'page');
+ steps.forEach(sec=>{const c=sec.querySelector('.col:last-of-type')||sec;attach(c,sec.id)});
+ document.querySelectorAll('.qbox[data-id]').forEach(q=>attach(q,q.dataset.id));
+ const render=snap=>{
+  Object.values(lists).forEach(l=>l.textContent='');
+  const docs=[...snap.docs].sort((a,b)=>String(a.data().at).localeCompare(String(b.data().at)));
+  docs.forEach(d=>{const v=d.data();const l=lists[v.target]||lists.page;if(!l)return;
+   const it=document.createElement('div');it.className='rvitem';
+   const meta=document.createElement('div');meta.className='rvmeta';
+   const when=document.createElement('span');when.textContent=new Date(v.at).toLocaleString();
+   const del=document.createElement('button');del.textContent='Delete';del.onclick=()=>col.doc(d.id).delete().catch(()=>{});
+   meta.append(when,del);it.append(meta);
+   if(v.quote){const q=document.createElement('p');q.className='rvq';q.textContent='“'+v.quote+'”';it.append(q)}
+   const t=document.createElement('div');t.textContent=v.text;it.append(t);l.append(it)});
+  $('rvcount').textContent=docs.length?docs.length+' comment'+(docs.length>1?'s':''):'';
+ };
+ col.onSnapshot(render,()=>{$('rvcount').textContent='Comments unavailable'});
+})();
+}
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+</body>
+</html>
