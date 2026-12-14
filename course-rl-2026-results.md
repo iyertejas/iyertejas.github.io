@@ -112,17 +112,15 @@ Every numbered definition, algorithm and result from the lecture notes, in one l
 
 ## Lecture 10: Dynamic programming
 
-These results are on the [self-study page](course-rl-2026/lecture-10.html), which has no links to single results.
-
-- Definition 10.1 (optimal value). $$V^*(s) = \sup_\pi V_\pi(s)$$ over all policies; $$\pi$$ is optimal if $$V_\pi = V^*$$.
-- Definition 10.2 (Bellman optimality operator, greedy policies). $$(TV)(s) = \max_a \big(m(s, a) + \gamma \sum_{s'} P_a(s, s') V(s')\big)$$; a deterministic stationary $$\pi$$ is greedy with respect to $$V$$ if $$T_\pi V = TV$$.
-- Lemma 10.3 (monotone contraction). $$U \le V$$ implies $$TU \le TV$$ and $$T_\pi U \le T_\pi V$$; $$\lVert TU - TV \rVert \le \gamma \lVert U - V \rVert$$.
-- Lemma 10.4 (value iteration). $$V = TV$$ has a unique solution $$W$$, and $$\lVert T^k V_0 - W \rVert \le \gamma^k \lVert V_0 - W \rVert$$.
-- Lemma 10.5. If $$TV \le V$$, then $$V_\pi \le V$$ for every policy $$\pi$$.
-- Theorem 10.6 (Bellman optimality). $$V^* = W$$; every policy greedy with respect to $$V^*$$ is optimal; a deterministic stationary $$\pi$$ is optimal if and only if it is greedy with respect to $$V_\pi$$.
-- Lemma 10.7 (policy improvement). If $$\pi'$$ is greedy with respect to $$V_\pi$$, then $$V_{\pi'} \ge V_\pi$$, and $$V_{\pi'} = V_\pi$$ only if $$\pi$$ is optimal.
-- Remark 10.8 (value iteration looks ahead $$k$$ rounds). $$(T^k 0)(s)$$ is the largest value of the first $$k$$ rounds over all policies.
-- Remark 10.9 (from planning to learning). $$Q^*(s, a) = m(s, a) + \gamma \sum_{s'} P_a(s, s') V^*(s')$$; playing an action with the largest $$Q^*(s, a)$$ is optimal.
-- Proposition 10.10 (the smallest excessive function). $$V$$ is excessive if $$TV \le V$$; $$V^*$$ is the smallest excessive function.
-- Theorem 10.11 (optimal stopping). The optimal value is the Snell envelope of $$g$$, the smallest $$V \ge g$$ with $$V \ge \gamma q V$$; it is optimal to stop on first entering $$\{V^* = g\}$$.
-- Proposition 10.12 (a fair random walk). For $$g \ge 0$$, the Snell envelope increases to the concave majorant of $$g$$ as $$\gamma \uparrow 1$$.
+- [Definition 10.1](course-rl-2026-lecture-10.html#definition-10-1) (optimal value). $$V^*(s) = \sup_\pi V_\pi(s)$$ over all policies; $$\pi$$ is optimal if $$V_\pi = V^*$$.
+- [Definition 10.2](course-rl-2026-lecture-10.html#definition-10-2) (Bellman optimality operator, greedy policies). $$(TV)(s) = \max_a \big(m(s, a) + \gamma \sum_{s'} P_a(s, s') V(s')\big)$$; a deterministic stationary $$\pi$$ is greedy with respect to $$V$$ if $$T_\pi V = TV$$.
+- [Lemma 10.3](course-rl-2026-lecture-10.html#lemma-10-3) (monotone contraction). $$U \le V$$ implies $$TU \le TV$$ and $$T_\pi U \le T_\pi V$$; $$\lVert TU - TV \rVert \le \gamma \lVert U - V \rVert$$.
+- [Lemma 10.4](course-rl-2026-lecture-10.html#lemma-10-4) (value iteration). $$V = TV$$ has a unique solution $$W$$, and $$\lVert T^k V_0 - W \rVert \le \gamma^k \lVert V_0 - W \rVert$$.
+- [Lemma 10.5](course-rl-2026-lecture-10.html#lemma-10-5). If $$TV \le V$$, then $$V_\pi \le V$$ for every policy $$\pi$$.
+- [Theorem 10.6](course-rl-2026-lecture-10.html#theorem-10-6) (Bellman optimality). $$V^* = W$$; every policy greedy with respect to $$V^*$$ is optimal; a deterministic stationary $$\pi$$ is optimal if and only if it is greedy with respect to $$V_\pi$$.
+- [Lemma 10.7](course-rl-2026-lecture-10.html#lemma-10-7) (policy improvement). If $$\pi'$$ is greedy with respect to $$V_\pi$$, then $$V_{\pi'} \ge V_\pi$$, and $$V_{\pi'} = V_\pi$$ only if $$\pi$$ is optimal.
+- [Remark 10.8](course-rl-2026-lecture-10.html#remark-10-8) (value iteration looks ahead $$k$$ rounds). $$(T^k 0)(s)$$ is the largest value of the first $$k$$ rounds over all policies.
+- [Remark 10.9](course-rl-2026-lecture-10.html#remark-10-9) (from planning to learning). $$Q^*(s, a) = m(s, a) + \gamma \sum_{s'} P_a(s, s') V^*(s')$$; playing an action with the largest $$Q^*(s, a)$$ is optimal.
+- [Proposition 10.10](course-rl-2026-lecture-10.html#proposition-10-10) (the smallest excessive function). $$V$$ is excessive if $$TV \le V$$; $$V^*$$ is the smallest excessive function.
+- [Theorem 10.11](course-rl-2026-lecture-10.html#theorem-10-11) (optimal stopping). The optimal value is the Snell envelope of $$g$$, the smallest $$V \ge g$$ with $$V \ge \gamma q V$$; it is optimal to stop on first entering $$\{V^* = g\}$$.
+- [Proposition 10.12](course-rl-2026-lecture-10.html#proposition-10-12) (a fair random walk). For $$g \ge 0$$, the Snell envelope increases to the concave majorant of $$g$$ as $$\gamma \uparrow 1$$.

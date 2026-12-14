@@ -28,7 +28,7 @@ The exercises are not graded, but I recommend working on them with pen and paper
 - **Lecture 6** (17 November). [Mixing bets and the K<sub>inf</sub> index policy](course-rl-2026-lecture-6.html) <span class="tag">interactive</span>, with [Exercise Sheet 6](course-rl-2026-sheet-6.html) <span class="tag">interactive</span> (solutions available).
 - **Lectures 7 and 8** (24 November and 1 December). [Thompson sampling](course-rl-2026-lecture-7.html) <span class="tag">interactive</span>, with [Exercise Sheet 7](course-rl-2026-sheet-7.html) (solutions available).
 - **Lecture 9** (8 December). [Markov decision processes and the Bellman equation](course-rl-2026-lecture-9.html), with [Exercise Sheet 9](course-rl-2026-sheet-9.html) (solutions available).
-- **Lecture 10** (15 December). [Dynamic programming](course-rl-2026/lecture-10.html) <span class="tag">interactive</span>, a self-study page in place of the lecture in the room (no exercise sheet).
+- **Lecture 10** (15 December). [Dynamic programming](course-rl-2026-lecture-10.html) <span class="tag">interactive</span>, a self-study page in place of the lecture in the room (no exercise sheet).
 
 All numbered definitions and results, with one-line statements: [Results so far](course-rl-2026-results.html).
 

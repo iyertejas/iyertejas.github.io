@@ -229,4 +229,4 @@ Ten true-or-false questions on this lecture. Decide, then click to see the reaso
 - M. L. Puterman, *Markov Decision Processes: Discrete Stochastic Dynamic Programming*, Wiley, 1994: Chapter 6, for discounted MDPs and policy evaluation.
 - L. Döring et al., *The Mathematics of Reinforcement Learning*: the main text for Part II.
 
-<nav class="notes-nav" aria-label="Course notes"><a href="course-rl-2026-lecture-7.html">← Lectures 7–8</a><a href="course-rl-2026-sheet-9.html">Exercise Sheet 9</a><a href="course-rl-2026-results.html">Results so far</a><a href="course-rl-2026.html">Course page</a><a href="course-rl-2026/lecture-10.html">Lecture 10 →</a></nav>
+<nav class="notes-nav" aria-label="Course notes"><a href="course-rl-2026-lecture-7.html">← Lectures 7–8</a><a href="course-rl-2026-sheet-9.html">Exercise Sheet 9</a><a href="course-rl-2026-results.html">Results so far</a><a href="course-rl-2026.html">Course page</a><a href="course-rl-2026-lecture-10.html">Lecture 10 →</a></nav>
